@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from "react";
-import { FaChevronLeft, FaChevronRight, FaEye } from "react-icons/fa";
+import React, { useState, useEffect } from "react";
+import { FaEye } from "react-icons/fa";
 import { useNavigate } from "react-router";
 import axios from "../../axios";
+import { Avatar, Card, EmptyState, PageHeader, SkeletonBlock } from "../../components/ui/primitives";
 
 const Users = () => {
   const navigate = useNavigate();
-  const paginationRef = useRef(null);
 
   const [users, setUsers] = useState([]);
   const [activeUsers, setActiveUsers] = useState(0);
@@ -23,8 +23,7 @@ const Users = () => {
     try {
       const response = await axios.get(
         // `/admin/admin-dashboard?page=${page}&limit=${pagination.itemsPerPage}`
-                `/admin/admin-dashboard`
-
+        `/admin/admin-dashboard`
       );
 
       const data = response.data.data;
@@ -55,139 +54,94 @@ const Users = () => {
     navigate(`/app/user-details/${userId}`);
   };
 
-  const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= pagination.totalPages) {
-      fetchUsers(newPage);
-    }
-  };
-
-  // Smooth scroll effect like Netflix
-  const scrollPagination = (direction) => {
-    if (!paginationRef.current) return;
-    paginationRef.current.scrollBy({
-      left: direction === "left" ? -150 : 150,
-      behavior: "smooth",
-    });
-  };
-
   return (
-    <div className="p-6 min-h-screen pt-2">
-      <div className="background-gradients relative p-6 rounded-xl text-white shadow-md border border-gray-700 overflow-hidden mt-4">
-        <div className="absolute top-0 left-0 w-full h-1 button-bg rounded-t-3xl" />
-        <div className="flex items-center justify-between">
-          <h1 className="text-[32px] md:text-[36px] font-bold">Users Management</h1>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        title="Users Management"
+        description={
+          !isLoading && users.length > 0
+            ? `${users.length} ${users.length === 1 ? "user" : "users"}`
+            : "Browse and manage registered consultants."
+        }
+      />
 
-      <div className="mb-4 background-gradients border border-gray-700 p-6 rounded-xl mt-6">
-        <div className="w-full rounded-xl overflow-x-auto space-y-4">
-
-          {/* Table Header */}
-          <div className="grid grid-cols-5 gap-4 text-left text-sm font-semibold text-gray-300 border-b border-gray-600 pb-4">
-            <div className="px-4">#</div>
-            <div>Profile</div>
-            <div>Email</div>
-            <div>Gender</div>
-            <div>Actions</div>
-          </div>
-
-          {/* Table Rows */}
-          {isLoading
-            ? Array(pagination.itemsPerPage)
-                .fill(0)
-                .map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-5 gap-4 items-center text-sm text-gray-200 bg-gray-800 bg-opacity-40 p-4 rounded-lg"
-                  >
-                    <div className="w-8 h-6 bg-gray-700 animate-pulse rounded-lg"></div>
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gray-700 animate-pulse rounded-full"></div>
-                      <div className="w-24 h-6 bg-gray-700 animate-pulse rounded-lg"></div>
-                    </div>
-                    <div className="w-40 h-6 bg-gray-700 animate-pulse rounded-lg"></div>
-                    <div className="w-24 h-6 bg-gray-700 animate-pulse rounded-lg"></div>
-                    <div className="w-20 h-6 bg-gray-700 animate-pulse rounded-lg"></div>
-                  </div>
+      <Card className="overflow-hidden">
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th className="w-12">#</th>
+                <th>Profile</th>
+                <th>Email</th>
+                <th>Gender</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 8 }).map((_, idx) => (
+                  <tr key={idx}>
+                    <td>
+                      <SkeletonBlock className="h-5 w-6" />
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <SkeletonBlock className="size-10 rounded-full" />
+                        <SkeletonBlock className="h-5 w-28" />
+                      </div>
+                    </td>
+                    <td>
+                      <SkeletonBlock className="h-5 w-44" />
+                    </td>
+                    <td>
+                      <SkeletonBlock className="h-5 w-16" />
+                    </td>
+                    <td className="text-right">
+                      <SkeletonBlock className="ml-auto h-9 w-32" />
+                    </td>
+                  </tr>
                 ))
-            : users.map((user, idx) => (
-                <div
-                  key={user._id}
-                  className="grid grid-cols-5 gap-4 items-center text-sm text-gray-200 border border-gray-700 bg-gray-800 bg-opacity-40 p-4 rounded-lg hover:bg-opacity-60 transition"
-                >
-                  <div className="font-medium text-gray-300">
-                    {(pagination.currentPage - 1) * pagination.itemsPerPage + idx + 1}
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={user.signUpRecord.profilePicture}
-                      alt={user.signUpRecord.fullName}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                    <span className="font-semibold">{user.signUpRecord.fullName}</span>
-                  </div>
-
-                  <div className="text-sm opacity-80 truncate font-semibold">
-                    {user.email}
-                  </div>
-
-                  <div className="text-sm capitalize">{user.signUpRecord.gender}</div>
-
-                  <div>
-                    <button
-                      onClick={() => handleViewClick(user._id)}
-                      className="text-white background-gradient p-2 flex items-center bg-opacity-80 hover:bg-gray-800 rounded-full transition"
-                    >
-                      <FaEye className="w-4 h-4 mr-2 text-[#DAB462]" /> View Details
-                    </button>
-                  </div>
-                </div>
-              ))}
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan={5}>
+                    <EmptyState title="No users found" message="Registered users will appear here." />
+                  </td>
+                </tr>
+              ) : (
+                users.map((user, idx) => (
+                  <tr key={user._id}>
+                    <td className="text-muted-foreground">
+                      {(pagination.currentPage - 1) * pagination.itemsPerPage + idx + 1}
+                    </td>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar
+                          src={user.signUpRecord?.profilePicture}
+                          name={user.signUpRecord?.fullName}
+                        />
+                        <span className="truncate font-semibold">{user.signUpRecord?.fullName}</span>
+                      </div>
+                    </td>
+                    <td className="max-w-[260px] truncate" title={user.email}>
+                      {user.email}
+                    </td>
+                    <td className="capitalize">{user.signUpRecord?.gender}</td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleViewClick(user._id)}
+                        className="btn-outline btn-sm"
+                      >
+                        <FaEye className="size-3.5 text-gold" /> View Details
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-
-        {/* MODERN NETFLIX-STYLE PAGINATION */}
-        {/* <div className="relative mt-8 flex items-center justify-center">
-
-          <button
-            onClick={() => scrollPagination("left")}
-            className="p-2 absolute left-0 bg-[#0C111D] border border-gray-700 text-gray-300 rounded-full hover:bg-[#BE8B36] hover:text-white transition"
-          >
-            <FaChevronLeft className="w-4 h-4" />
-          </button>
-
-          <div
-            ref={paginationRef}
-            className="flex space-x-3 overflow-x-auto no-scrollbar px-12 py-2 scroll-smooth"
-            style={{ scrollBehavior: "smooth" }}
-          >
-            {Array.from(
-              { length: pagination.totalPages > 0 ? pagination.totalPages : 1 },
-              (_, i) => i + 1
-            ).map((page) => (
-              <button
-                key={page}
-                onClick={() => handlePageChange(page)}
-                className={`px-4 py-2 rounded-xl border border-gray-700 whitespace-nowrap transition ${
-                  page === pagination.currentPage
-                    ? "bg-[#BE8B36] text-white"
-                    : "text-gray-300 hover:bg-gray-700"
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-          </div>
-
-          <button
-            onClick={() => scrollPagination("right")}
-            className="p-2 absolute right-0 bg-[#0C111D] border border-gray-700 text-gray-300 rounded-full hover:bg-[#BE8B36] hover:text-white transition"
-          >
-            <FaChevronRight className="w-4 h-4" />
-          </button>
-
-        </div> */}
-      </div>
+      </Card>
     </div>
   );
 };

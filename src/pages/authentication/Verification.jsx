@@ -61,14 +61,14 @@ const Verification = () => {
 
   return (
     <div className="w-full flex items-center justify-center p-4">
-      <div className="relative w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20  p-8 flex flex-col items-center shadow-2xl rounded-xl">
+      <div className="surface relative w-full max-w-md p-8 flex flex-col items-center shadow-2xl">
         {/* Logo & Title */}
-        <div className="flex flex-col items-center mb-10">
+        <div className="flex flex-col items-center mb-8">
           <img src={Logo} alt="logo" className="w-20 h-20 mb-4 object-contain" />
-          <h2 className="text-3xl font-extrabold text-white text-center">
+          <h2 className="text-2xl font-extrabold tracking-tight text-center">
             Verify OTP
           </h2>
-          <p className="text-gray-300 text-sm mt-2 text-center">
+          <p className="text-muted-foreground text-sm mt-1.5 text-center">
             Enter the 4-digit code sent to your email
           </p>
         </div>
@@ -84,7 +84,7 @@ const Verification = () => {
               ref={(el) => (inputRefs.current[index] = el)}
               onChange={(e) => handleChange(index, e.target.value)}
               onKeyDown={(e) => handleBackspace(index, e)}
-              className="w-16 h-16 text-center text-xl rounded-xl border border-white/30 bg-transparent text-white placeholder:text-white/60 focus:border-yellow-400 outline-none transition"
+              inputMode="numeric" autoComplete="one-time-code" aria-label={`Digit ${index + 1}`} className="input !h-16 !w-16 !px-0 text-center text-xl font-bold"
             />
           ))}
         </div>
@@ -94,7 +94,7 @@ const Verification = () => {
           type="button"
           onClick={handleVerifyOTP}
           disabled={loading}
-          className="w-full h-12 rounded-full button-bg text-white font-semibold flex items-center justify-center gap-2 transition disabled:opacity-70"
+          className="btn-gold w-full h-12 text-[15px]"
         >
           {loading ? (
             <>

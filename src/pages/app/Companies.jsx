@@ -1,15 +1,28 @@
 import React, { useState, useEffect } from "react";
-import { FaChevronLeft, FaChevronRight, FaEye } from "react-icons/fa";
-import { useNavigate, useLocation } from "react-router";  // <-- Import useLocation
+import { FaEye } from "react-icons/fa";
+import { useNavigate } from "react-router";
 import axios from "../../axios"; // <-- using axios.js
+import {
+  Avatar,
+  Card,
+  EmptyState,
+  PageHeader,
+  SkeletonBlock,
+  StatusBadge,
+} from "../../components/ui/primitives";
+
+const STATUS_TABS = [
+  { value: "all", label: "All" },
+  { value: "approved", label: "Approved" },
+  { value: "pending", label: "Pending" },
+];
 
 const Companies = () => {
   const navigate = useNavigate();
-  const location = useLocation();  // <-- to access current URL params
   const [isLoading, setIsLoading] = useState(true);
   const [companies, setCompanies] = useState([]);
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("all");  // <-- Track selected status filter
+  const [statusFilter, setStatusFilter] = useState("all"); // <-- Track selected status filter
 
   const fetchCompanies = async () => {
     try {
@@ -49,151 +62,127 @@ const Companies = () => {
   };
 
   return (
-    <div className="p-6 min-h-screen pt-2">
-      {/* Title */}
-  <div className="background-gradients relative p-6 rounded-xl flex justify-between text-white shadow-md border border-gray-700 overflow-hidden mt-4">
-  <div className="absolute top-0 left-0 w-full h-1 button-bg rounded-t-3xl" />
-  <h1 className="text-[32px] md:text-[36px] font-bold">Companies Management</h1>
-
-  {/* Filters Section – Aligned to the right */}
- <div className="flex mt-4">
-  {/* "All" button – no rounded corners */}
-  <button
-    onClick={() => handleStatusChange("all")}
-    className={`px-6 py-2 text-sm font-semibold transition-all flex items-center justify-center ${
-      statusFilter === "all"
-        ? "button-bg text-white"
-        : "bg-gray-700 text-gray-300 "
-    } rounded-l-md`}
-  >
-    <span>All</span>
-  </button>
-
-  {/* "Approved" button – rounded right */}
-  <button
-    onClick={() => handleStatusChange("approved")}
-    className={`px-6 py-2 text-sm font-semibold transition-all flex items-center justify-center ${
-      statusFilter === "approved"
-        ? "button-bg text-white"
-        : "bg-gray-700 text-gray-300 "
-    }`}
-  >
-    <span>Approved</span>
-  </button>
-
-  {/* "Pending" button – rounded left */}
-  <button
-    onClick={() => handleStatusChange("pending")}
-    className={`px-6 py-2 text-sm font-semibold transition-all flex items-center justify-center ${
-      statusFilter === "pending"
-        ? "button-bg text-white"
-        : "bg-gray-700 text-gray-300 "
-    } rounded-r-md`}
-  >
-    <span>Pending</span>
-  </button>
-</div>
-
-</div>
-
-
-      {/* Filter Buttons */}
-    
-
-      {/* Table */}
-      <div className="mb-4 background-gradients border border-gray-700 p-6 rounded-xl mt-6">
-        <div className="w-full rounded-xl overflow-x-auto space-y-4">
-          {/* Header – back to 6 columns */}
-          <div className="grid grid-cols-7 gap-4 text-left text-sm font-semibold text-gray-300 border-b border-gray-600 pb-4">
-            <div>#</div>
-            <div className="col-span-2">Company Name</div>
-            <div>Email</div>
-            <div>Joined Date</div>
-            <div>Status</div>
-            <div>Actions</div>
+    <div>
+      <PageHeader
+        title="Companies Management"
+        description="Review company sign-ups and approve verified companies."
+        actions={
+          <div
+            role="tablist"
+            aria-label="Filter companies by status"
+            className="inline-flex gap-1 rounded-lg border border-border bg-card p-1"
+          >
+            {STATUS_TABS.map((tab) => {
+              const active = statusFilter === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleStatusChange(tab.value)}
+                  className={`h-9 rounded-md px-4 text-sm font-semibold transition ${
+                    active
+                      ? "bg-gradient-to-b from-[#b47f2d] to-[#956420] text-white shadow-[0_6px_20px_-8px_rgb(169_116_42/0.7)]"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
+        }
+      />
 
-          {/* Loading Skeleton – also 6 columns */}
-          {isLoading ? (
-            Array(5).fill(0).map((_, idx) => (
-              <div
-                key={idx}
-                className="grid grid-cols-7 gap-4 bg-gray-800 bg-opacity-40 p-4 rounded-lg animate-pulse"
-              >
-                <div className="h-6 bg-gray-700 rounded"></div>
-                <div className="flex items-center space-x-3 col-span-2">
-                  <div className="w-10 h-10 bg-gray-700 rounded-full"></div>
-                  <div className="h-6 bg-gray-700 rounded flex-1"></div>
-                </div>
-                <div className="h-6 bg-gray-700 rounded"></div>
-                <div className="h-6 bg-gray-700 rounded"></div>
-                <div className="h-6 bg-gray-700 rounded"></div>
-                <div className="h-6 bg-gray-700 rounded"></div>
-              </div>
-            ))
-          ) : companies.length === 0 ? (
-            <p className="text-gray-400 text-center py-6">No companies found.</p>
-          ) : (
-            companies.map((company, index) => (
-              <div
-                key={company._id}
-                className="grid grid-cols-7 gap-4 text-sm text-gray-200 border border-gray-700 bg-gray-800 bg-opacity-40 p-4 rounded-lg items-center"
-              >
-                {/* # */}
-                <div>{index + 1}</div>
-
-                {/* Company Name (Logo + Name) */}
-                <div className="flex items-center space-x-2 col-span-2">
-                  <img
-                    src={
-                      company.profilePicture ||
-                      "https://via.placeholder.com/40?text=No+Img"
-                    }
-                    alt="Logo"
-                    className="w-10 h-10 rounded-full object-cover border border-gray-700"
-                  />
-                  <span className="font-semibold truncate">{company.companyName}</span>
-                </div>
-
-                {/* Email */}
-                <div className="truncate">{company.email}</div>
-
-                {/* Joined Date */}
-                <div>{new Date(company.createdAt).toLocaleDateString()}</div>
-
-                {/* Status */}
-                <div>
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs ${
-                      company.status === "approved"
-                        ? "bg-green-800 text-green-300"
-                        : "bg-yellow-800 text-yellow-300"
-                    }`}
-                  >
-                    {company.status}
-                  </span>
-                </div>
-
-                {/* Actions */}
-                <div>
-                  <button
-                    onClick={() => handleViewClick(company._id)}
-                    className="flex items-center text-white px-3 py-2 rounded-full background-gradient"
-                  >
-                    <FaEye className="mr-2 text-[#DAB462]" />
-                    View Details
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
+      <Card className="overflow-hidden">
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th className="w-12">#</th>
+                <th>Company Name</th>
+                <th>Email</th>
+                <th>Joined Date</th>
+                <th>Status</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx}>
+                    <td>
+                      <SkeletonBlock className="h-5 w-6" />
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <SkeletonBlock className="size-10 rounded-full" />
+                        <SkeletonBlock className="h-5 w-32" />
+                      </div>
+                    </td>
+                    <td>
+                      <SkeletonBlock className="h-5 w-44" />
+                    </td>
+                    <td>
+                      <SkeletonBlock className="h-5 w-20" />
+                    </td>
+                    <td>
+                      <SkeletonBlock className="h-6 w-20 rounded-full" />
+                    </td>
+                    <td className="text-right">
+                      <SkeletonBlock className="ml-auto h-9 w-32" />
+                    </td>
+                  </tr>
+                ))
+              ) : companies.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>
+                    <EmptyState
+                      title="No companies found"
+                      message={
+                        statusFilter === "all"
+                          ? "Companies will appear here once they sign up."
+                          : `There are no ${statusFilter} companies right now.`
+                      }
+                    />
+                  </td>
+                </tr>
+              ) : (
+                companies.map((company, index) => (
+                  <tr key={company._id}>
+                    <td className="text-muted-foreground">{index + 1}</td>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar src={company.profilePicture} name={company.companyName} />
+                        <span className="truncate font-semibold">{company.companyName}</span>
+                      </div>
+                    </td>
+                    <td className="max-w-[260px] truncate" title={company.email}>
+                      {company.email}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {new Date(company.createdAt).toLocaleDateString()}
+                    </td>
+                    <td>
+                      <StatusBadge status={company.status} />
+                    </td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleViewClick(company._id)}
+                        className="btn-outline btn-sm"
+                      >
+                        <FaEye className="size-3.5 text-gold" /> View Details
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-
-        {/* Pagination */}
-        <div className="flex items-center justify-end mt-8 space-x-2">
-          {/* Pagination buttons */}
-        </div>
-      </div>
+      </Card>
     </div>
   );
 };

@@ -74,59 +74,79 @@ const DummyLogin = () => {
   };
 
   return (
-    <div className="w-full h-auto flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20 p-8 flex flex-col items-center shadow-2xl rounded-xl">
+    <div className="flex w-full items-center justify-center p-4">
+      <div className="surface flex w-full max-w-md flex-col items-center p-8 shadow-2xl">
         {/* Logo & Title */}
-        <div className="flex flex-col items-center mb-10">
-          <img src={Logo} alt="logo" className="w-20 h-20 mb-4 object-contain" />
-          <h2 className="text-3xl font-extrabold text-white text-center">
-            Welcome Back!
-          </h2>
-          <p className="text-gray-300 text-sm mt-2 text-center">
-            Please log in to continue
+        <div className="mb-8 flex flex-col items-center">
+          <img src={Logo} alt="Consultants R US" className="mb-4 h-20 w-auto object-contain" />
+          <h1 className="text-center text-2xl font-extrabold tracking-tight">Welcome back</h1>
+          <p className="mt-1.5 text-center text-sm text-muted-foreground">
+            Log in to the admin panel to continue
           </p>
         </div>
 
         {/* Form */}
-        <form className="w-full flex flex-col gap-5">
+        <form
+          className="flex w-full flex-col gap-5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!loading) handleLogin();
+          }}
+        >
           {/* Email Field */}
           <div>
+            <label htmlFor="email" className="label">
+              Email address
+            </label>
             <input
-              type="text"
+              type="email"
               id="email"
               name="email"
-              className="w-full h-12 rounded-full border border-white/30 bg-transparent text-white placeholder:text-white/60 px-4 focus:border-yellow-400 outline-none transition"
-              placeholder="Email Address"
+              autoComplete="email"
+              className={`input ${emailError ? "!border-destructive" : ""}`}
+              placeholder="you@example.com"
               value={email}
               onChange={handleEmailChange}
+              aria-invalid={!!emailError}
             />
             {emailError && (
-              <p className="text-red-400 text-sm mt-1">{emailError}</p>
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
+                {emailError}
+              </p>
             )}
           </div>
 
           {/* Password Field */}
           <div>
+            <label htmlFor="password" className="label">
+              Password
+            </label>
             <div className="relative w-full">
               <input
                 type={showPassword ? "text" : "password"}
                 id="password"
                 name="password"
-                className="w-full h-12 rounded-full border border-white/30 bg-transparent text-white placeholder:text-white/60 px-4 pr-12 focus:border-yellow-400 outline-none transition"
-                placeholder="Password"
+                autoComplete="current-password"
+                className={`input pr-12 ${passwordError ? "!border-destructive" : ""}`}
+                placeholder="Enter your password"
                 value={password}
                 onChange={handlePasswordChange}
+                aria-invalid={!!passwordError}
               />
               <button
                 type="button"
                 onClick={togglePasswordVisibility}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition hover:text-foreground"
               >
                 {showPassword ? <FaRegEye /> : <FaRegEyeSlash />}
               </button>
             </div>
             {passwordError && (
-              <p className="text-red-400 text-sm mt-1">{passwordError}</p>
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
+                {passwordError}
+              </p>
             )}
           </div>
 
@@ -142,12 +162,7 @@ const DummyLogin = () => {
           </div> */}
 
           {/* Submit Button */}
-          <button
-            type="button"
-            onClick={handleLogin}
-            disabled={loading}
-            className="w-full h-12 rounded-full button-bg text-white font-semibold flex items-center justify-center gap-2 transition disabled:opacity-70"
-          >
+          <button type="submit" disabled={loading} className="btn-gold h-12 w-full text-[15px]">
             {loading ? (
               <>
                 <FiLoader className="animate-spin text-lg" />

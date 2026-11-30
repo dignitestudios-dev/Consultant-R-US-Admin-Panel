@@ -2,46 +2,129 @@
 @tailwind components;
 @tailwind utilities;
 
-
-
-/* src/index.css or src/styles.css */
-
-/* src/index.css or src/styles.css */
-
-@font-face {
-  font-family: 'Mattar';
-  src: url('/fonts/Matter-Bold.otf') format('opentype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    background-image: radial-gradient(55% 35% at 50% -8%, rgb(193 154 77 / 0.08), transparent 70%);
+    background-repeat: no-repeat;
+  }
+  * {
+    @apply border-border;
+  }
+  ::selection {
+    background: #a9742a;
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid #c19a4d;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-@font-face {
-  font-family: 'Mattar';
-  src: url('/fonts/Matter-SemiBold.otf') format('opentype');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
+@layer components {
+  /* Surfaces */
+  .surface {
+    @apply rounded-xl border border-border bg-card;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex h-10 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-4 text-sm font-semibold transition disabled:pointer-events-none disabled:opacity-60;
+  }
+  .btn-gold {
+    @apply btn text-white ring-1 ring-inset ring-white/15 hover:brightness-110;
+    background-image: linear-gradient(to bottom, #b47f2d, #956420);
+    box-shadow: 0 6px 20px -8px rgb(169 116 42 / 0.7);
+  }
+  .btn-outline {
+    @apply btn border-border bg-transparent text-foreground hover:bg-accent;
+  }
+  .btn-danger {
+    @apply btn bg-destructive text-[#2a0f0c] hover:brightness-110;
+  }
+  .btn-sm {
+    @apply h-9 px-3;
+  }
+
+  /* Form controls */
+  .input {
+    @apply h-11 w-full rounded-lg border border-input bg-background/60 px-3.5 text-sm text-foreground transition placeholder:text-muted-foreground/70 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:opacity-60;
+  }
+  textarea.input {
+    @apply h-auto min-h-[110px] py-3;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-foreground/90;
+  }
+
+  /* Tables */
+  .table-wrap {
+    @apply overflow-x-auto;
+  }
+  .data-table {
+    @apply w-full min-w-[640px] border-collapse text-left text-sm;
+  }
+  .data-table thead th {
+    @apply whitespace-nowrap border-b border-border bg-muted/50 px-4 py-3 text-xs font-bold uppercase tracking-wide text-muted-foreground;
+  }
+  .data-table tbody td {
+    @apply border-b border-border/70 px-4 py-3 align-middle;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-accent/40;
+  }
+
+  /* Legacy class names still used by pages outside the main nav. */
+  .button-bg {
+    background-image: linear-gradient(to bottom, #b47f2d, #956420);
+  }
+  .background-gradient,
+  .background-gradients {
+    @apply rounded-xl border border-border bg-card;
+  }
+  .gradient-color {
+    background: #0c1622;
+  }
+  .card-gradient {
+    @apply bg-card;
+  }
 }
 
-@font-face {
-  font-family: 'Mattar';
-  src: url('/fonts/Matter-Medium.otf') format('opentype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
+/* Scrollbars: slim, gold on hover. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #4a6478 #0c1622;
+  }
 }
-
-@font-face {
-  font-family: 'Mattar';
-  src: url('/fonts/Matter-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
-
-/* Make sure to reset Tailwind's default font family */
-* {
-  font-family: 'Mattar', sans-serif;
+::-webkit-scrollbar-track {
+  background: #0c1622;
 }
-
+::-webkit-scrollbar-thumb {
+  background-color: #34495a;
+  border-radius: 999px;
+  border: 2px solid #0c1622;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #c19a4d;
+}

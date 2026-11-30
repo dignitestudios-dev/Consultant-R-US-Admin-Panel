@@ -1,9 +1,11 @@
 import { NavLink, useNavigate } from "react-router";
 import { useState } from "react";
-import { sidebarData } from "../../static/Sidebar";
 import { LogOut } from "lucide-react";
-import { Logo, navlogo, sidebar } from "../../assets/export";
+import { sidebarData } from "../../static/Sidebar";
+import { Logo } from "../../assets/export";
+import { Modal } from "../ui/primitives";
 
+/** Top navigation bar (kept under the old file name so imports stay stable). */
 const DummySidebar = () => {
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -23,72 +25,76 @@ const DummySidebar = () => {
 
   return (
     <>
-      {/* SIDEBAR */}
-      <div
-        className="w-72 h-full border-r overflow-y-auto pl-4 px-8 py-3 flex flex-col gap-4 border border-gray-700 background-gradients"
-      >
-        <img
-          src={Logo}
-          loading="lazy"
-          alt="logo-organization"
-          className="h-24 w-24 cursor-pointer mb-3 justify-center items-center mx-auto"
-        />
-
-        {sidebarData?.map((sidebar) => (
-          <NavLink
-            key={sidebar?.link}
-            className={({ isActive }) =>
-              isActive
-                ? "text-[14px] font-medium flex items-center gap-4 px-6 py-3 rounded-full button-bg text-white transition-all"
-                : "text-[14px] font-medium flex items-center gap-4 px-6 py-3 rounded-full text-white hover:bg-[#DAB462] transition-all"
-            }
-            to={sidebar?.link}
-          >
-            {sidebar?.icon}
-            <span>{sidebar?.title}</span>
+      <header className="sticky top-0 z-40 border-b border-[#374856] bg-card/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:gap-4 sm:px-6">
+          <NavLink to="/app/dashboard" aria-label="Consultants R US admin, home" className="flex-none">
+            <img src={Logo} alt="Consultants R US" className="h-12 w-auto" />
           </NavLink>
-        ))}
 
-        <hr className="border-t border-gray-600" />
-
-        {/* LOGOUT BUTTON */}
-        <button
-          onClick={() => setShowLogoutModal(true)}
-          className="text-sm font-medium flex items-center gap-4 px-[14px] py-3 rounded-full text-white hover:bg-[#DAB462] transition"
-        >
-          <LogOut className="ml-3" /> Logout
-        </button>
-      </div>
-
-      {/* LOGOUT MODAL — moved OUTSIDE sidebar */}
-      {showLogoutModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-          <div className="bg-[#0C111D] border border-gray-700 rounded-xl  shadow-lg p-6 w-full max-w-sm">
-            <h2 className="text-lg font-semibold text-white mb-4">
-              Are you sure you want to logout?
-            </h2>
-
-            <div className="flex justify-end gap-4">
-              <button
-                onClick={() => setShowLogoutModal(false)}
-                className="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium px-4 py-2 rounded"
+          <nav aria-label="Main" className="ml-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            {sidebarData?.map((item) => (
+              <NavLink
+                key={item?.link}
+                to={item?.link}
+                title={item?.title}
+                className="group relative flex h-16 flex-none items-center gap-2 px-3 text-sm font-semibold"
               >
-                Cancel
-              </button>
+                {({ isActive }) => (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`[&>svg]:size-[18px] lg:hidden ${
+                        isActive ? "text-gold" : "text-muted-foreground group-hover:text-foreground"
+                      }`}
+                    >
+                      {item?.icon}
+                    </span>
+                    <span
+                      className={`max-lg:sr-only ${
+                        isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
+                      }`}
+                    >
+                      {item?.title}
+                    </span>
+                    {isActive && (
+                      <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-gold" />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
 
-              <button
-                onClick={handleLogout}
-                className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded"
-              >
-                Logout
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowLogoutModal(true)}
+            className="btn-outline btn-sm flex-none"
+            aria-label="Log out"
+          >
+            <LogOut className="size-4" />
+            <span className="max-sm:sr-only">Log out</span>
+          </button>
         </div>
-      )}
+      </header>
+
+      <Modal
+        open={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        title="Log out of the admin panel?"
+        dismissOnOverlay
+      >
+        <p className="text-sm text-muted-foreground">You&apos;ll need to sign in again to continue.</p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button type="button" onClick={() => setShowLogoutModal(false)} className="btn-outline">
+            Cancel
+          </button>
+          <button type="button" onClick={handleLogout} className="btn-danger">
+            Log out
+          </button>
+        </div>
+      </Modal>
     </>
   );
 };
-
 
 export default DummySidebar;

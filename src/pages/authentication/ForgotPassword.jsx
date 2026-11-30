@@ -46,14 +46,14 @@ const ForgotPassword = () => {
 
   return (
     <div className="w-full  flex items-center justify-center  p-4">
-      <div className="relative w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20  p-8 flex flex-col items-center shadow-2xl rounded-xl">
+      <div className="surface relative w-full max-w-md p-8 flex flex-col items-center shadow-2xl">
         {/* Background Logo */}
-        <div className="flex flex-col items-center mb-10">
+        <div className="flex flex-col items-center mb-8">
                   <img src={Logo} alt="logo" className="w-20 h-20 mb-4 object-contain" />
-                  <h2 className="text-3xl font-extrabold text-white text-center">
+                  <h2 className="text-2xl font-extrabold tracking-tight text-center">
           Forgot Password
                   </h2>
-                  <p className="text-gray-300 text-sm mt-2 text-center">
+                  <p className="text-muted-foreground text-sm mt-1.5 text-center">
           Enter your email to reset your password
                   </p>
                 </div>
@@ -71,10 +71,10 @@ const ForgotPassword = () => {
               value={email}
               onChange={handleEmailChange}
               placeholder="Email Address"
-              className="w-full h-12 rounded-full border border-white/30 bg-transparent text-white placeholder:text-white/60 px-4 focus:border-yellow-400 outline-none transition"
+              className="input"
             />
             {emailError && (
-              <p className="text-red-400 text-sm mt-1">{emailError}</p>
+              <p className="text-destructive text-sm mt-1">{emailError}</p>
             )}
           </div>
 
@@ -87,7 +87,7 @@ const ForgotPassword = () => {
               placeholder="New Password"
               value={newPassword}
               onChange={handleNewPasswordChange}
-              className="w-full h-12 rounded-full border border-white/30 bg-transparent text-white placeholder:text-white/60 px-4 focus:border-yellow-400 outline-none transition"
+              className="input"
             />
           </div>
           <div>
@@ -98,7 +98,7 @@ const ForgotPassword = () => {
               placeholder="Confirm Password"
               value={confirmPassword}
               onChange={handleConfirmPasswordChange}
-              className="w-full h-12 rounded-full border border-white/30 bg-transparent text-white placeholder:text-white/60 px-4 focus:border-yellow-400 outline-none transition"
+              className="input"
             />
           </div>
           */}
@@ -107,7 +107,7 @@ const ForgotPassword = () => {
             type="button"
             onClick={handleResetPassword}
             disabled={loading}
-            className="w-full h-12 rounded-full button-bg text-white font-semibold flex items-center justify-center gap-2 transition disabled:opacity-70"
+            className="btn-gold w-full h-12 text-[15px]"
           >
             {loading ? (
               <>

@@ -1,22 +1,11 @@
 import React from "react";
 import { Outlet } from "react-router";
-import { loginbg } from "../assets/export";
 
 const AuthLayout = () => {
   return (
-    <div
-      className="relative w-screen min-h-screen flex justify-center items-center p-3 md:py-8 background-gradient"
-      // style={{
-      //   backgroundImage: `url(${loginbg})`, // Background image
-      //   backgroundSize: "cover", // Ensure the image covers the full div
-      //   backgroundPosition: "center", // Center t he image
-      // }}
-    >
-      {/* Backdrop blur effect */}
-      <div className="absolute inset-0 bg-black bg-opacity-30 backdrop-blur-sm"></div>
-
-      {/* Content */}
-      <div className="relative z-10 w-full h-full flex justify-center items-center">
+    <div className="relative flex min-h-screen w-full items-center justify-center bg-background p-4 md:py-8">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(50%_100%_at_50%_0%,rgb(193_154_77/0.14),transparent)]" />
+      <div className="relative z-10 flex w-full items-center justify-center">
         <Outlet />
       </div>
     </div>

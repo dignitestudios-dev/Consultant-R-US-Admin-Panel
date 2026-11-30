@@ -1,9 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { FaStar } from "react-icons/fa";
-import { HiDownload } from "react-icons/hi";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import axios from "../../axios";
 import { ErrorToast, SuccessToast } from "../../components/global/Toaster";
+import {
+  Avatar,
+  Card,
+  Fact,
+  Modal,
+  PageHeader,
+  SkeletonBlock,
+  Spinner,
+  StatusBadge,
+} from "../../components/ui/primitives";
+
+const BackLink = () => (
+  <Link
+    to="/app/users"
+    className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
+  >
+    <ArrowLeft className="size-4" /> Back to users
+  </Link>
+);
 
 const UserDetails = () => {
   const navigate = useNavigate();
@@ -88,226 +106,167 @@ const UserDetails = () => {
 
   if (isLoading) {
     return (
-      <div className="text-white p-6">
-        <div className="skeleton-loader w-full h-6 bg-gray-700 mb-4"></div>
-        <div className="skeleton-loader w-1/4 h-6 bg-gray-700 mb-4"></div>
-        <div className="skeleton-loader w-full h-72 bg-gray-700 mb-4"></div>
-        <div className="skeleton-loader w-full h-6 bg-gray-700 mb-2"></div>
-        <div className="skeleton-loader w-1/4 h-6 bg-gray-700"></div>
+      <div aria-busy="true">
+        <SkeletonBlock className="mb-6 h-9 w-56" />
+        <Card className="flex items-center gap-5 p-6">
+          <SkeletonBlock className="size-20 rounded-xl" />
+          <div className="space-y-3">
+            <SkeletonBlock className="h-6 w-48" />
+            <SkeletonBlock className="h-4 w-32" />
+          </div>
+        </Card>
+        <SkeletonBlock className="mt-6 h-72 w-full" />
       </div>
     );
   }
 
   if (!user) {
-    return <div className="text-white p-6">User not found.</div>;
+    return (
+      <div>
+        <BackLink />
+        <Card className="px-6 py-16 text-center">
+          <p className="font-bold">User not found</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            They may have been removed, or the link is incorrect.
+          </p>
+        </Card>
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen px-6 text-white">
-
-      {/* HEADER */}
-      <div className="background-gradients relative mb-4 p-6 rounded-xl text-white shadow-md border border-gray-700 overflow-hidden mt-4">
-        <div className="absolute top-0 left-0 w-full h-1 button-bg rounded-t-3xl" />
-        <div className="flex items-center justify-between">
-          <h1 className="text-[32px] md:text-[36px] font-bold">User Details</h1>
-
-          {/* <button
-            onClick={() => navigate(-1)}
-            className="text-gray-300 button-bg rounded-md p-4 hover:text-white transition"
-          >
-            ❮ Back
-          </button> */}
-        </div>
-      </div>
+    <div>
+      <PageHeader back={<BackLink />} title="User Details" />
 
       {/* PROFILE CARD */}
-     <div className="bg-[#0C111D] border border-gray-700 rounded-xl p-6 relative flex items-center gap-4">
+      <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+        <Avatar
+          src={user.signUpRecord?.profilePicture}
+          name={user.signUpRecord?.fullName}
+          className="size-20"
+          textClass="text-2xl"
+        />
 
-  {/* Profile Image */}
-  {isLoading ? (
-    <div className="skeleton-loader w-20 h-20 bg-gray-700 rounded-xl"></div>
-  ) : (
-    <img
-      src={user.signUpRecord.profilePicture}
-      alt={user.signUpRecord.fullName}
-      className="w-20 h-20 rounded-xl object-cover"
-    />
-  )}
+        <div className="min-w-0">
+          <h2 className="break-words text-xl font-extrabold tracking-tight">
+            {user.signUpRecord?.fullName}
+          </h2>
+          {user.jobTitle && <p className="text-sm text-muted-foreground">{user.jobTitle}</p>}
+          {user.industry && <p className="text-sm text-muted-foreground">{user.industry}</p>}
+        </div>
 
-  {/* Profile text */}
-  <div>
-    <h2 className="text-xl font-bold">{user.signUpRecord.fullName}</h2>
-    <p className="text-gray-400 text-sm">{user.jobTitle}</p>
-    <p className="text-gray-400 text-sm">{user.industry}</p>
-  </div>
-
-  {/* ⭐ ALL BUTTONS IN ONE GROUP — SIDE BY SIDE ⭐ */}
-  <div className="ml-auto flex items-center gap-3">
-
-    {/* Show Approve/Reject only if pending */}
-    {/* {user.status === "pending" && (
-      <>
-        <button
-          onClick={() => setShowApproveModal(true)}
-          className="px-4 py-3 bg-green-600 hover:bg-green-700 rounded-md transition text-white text-sm"
-        >
-          Approve
-        </button>
-
-        <button
-          onClick={() => setShowRejectModal(true)}
-          className="px-4 py-3 bg-yellow-600 hover:bg-yellow-700 rounded-md transition text-white text-sm"
-        >
-          Reject
-        </button>
-      </>
-    )} */}
-
-    {/* Delete Button */}
-    <button
-      onClick={() => setShowDeleteModal(true)}
-      className="px-4 py-3 bg-red-600 hover:bg-red-700 rounded-md transition text-white text-sm"
-    >
-      Delete User
-    </button>
-
-  </div>
-</div>
-
+        <div className="flex items-center gap-3 sm:ml-auto">
+          {/* Approve / Reject buttons are intentionally disabled for now. */}
+          <button type="button" onClick={() => setShowDeleteModal(true)} className="btn-danger">
+            <Trash2 className="size-4" /> Delete User
+          </button>
+        </div>
+      </Card>
 
       {/* INFO GRID */}
-      <div className="bg-[#0C111D] border border-gray-700 p-6 rounded-xl mt-6 grid grid-cols-1 gap-6 text-sm">
-        <div>
-          <p className="text-gray-400">Number</p>
-          <p className="font-semibold mt-1">{user.signUpRecord.phone || "N/A"}</p>
-          <p className="text-xs text-gray-400">{user.email}</p>
-        </div>
+      <Card className="mt-6 grid grid-cols-1 gap-6 p-6 sm:grid-cols-2">
+        <Fact label="Number">
+          <p>{user.signUpRecord?.phone || "N/A"}</p>
+          <p className="text-xs font-medium text-muted-foreground">{user.email}</p>
+        </Fact>
 
-        <div>
-          <p className="text-gray-400">Experience</p>
-          <p className="font-semibold mt-1">{user.experience} Years</p>
-        </div>
+        <Fact label="Experience">{user.experience} Years</Fact>
 
-        <div>
-          <p className="text-gray-400">Preferred Job Type</p>
-          <p className="font-semibold mt-1">{user.prefferedJobTypes.join(", ")}</p>
-        </div>
+        <Fact label="Preferred Job Type">{user.prefferedJobTypes?.join(", ")}</Fact>
 
-        <div>
-          <p className="text-gray-400">Availability</p>
-          <p className="font-semibold mt-1">
-            {new Date(user.availability).toDateString()}
-          </p>
-          <p className="text-xs text-gray-400">{user.shiftType} Shift</p>
-        </div>
-       <div>
-  <p className="text-gray-400">Status</p>
+        <Fact label="Availability">
+          <p>{new Date(user.availability).toDateString()}</p>
+          <p className="text-xs font-medium text-muted-foreground">{user.shiftType} Shift</p>
+        </Fact>
 
-  <span
-    className={`
-      px-3 py-1 mt-1 inline-block text-xs font-semibold rounded-full
-      ${
-        user.status === "approved"
-          ? "bg-green-800 text-green-300"
-          : user.status === "rejected"
-          ? "bg-red-800 text-red-300"
-          : "bg-yellow-700 text-yellow-300"
-      }
-    `}
-  >
-    {user.status}
-  </span>
-</div>
-
-      </div>
+        <Fact label="Status">
+          <StatusBadge status={user.status} />
+        </Fact>
+      </Card>
 
       {/* ---------------- DELETE MODAL ---------------- */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-[#0C111D] border border-gray-700 rounded-xl p-6 w-[90%] max-w-md text-white">
-
-            <h3 className="text-xl font-bold mb-3">Delete User?</h3>
-            <p className="text-gray-400 mb-6">
-              Are you sure you want to delete this user? This action cannot be undone.
-            </p>
-
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                className="px-6 py-2 rounded-lg border border-gray-600 hover:border-gray-400 transition"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={handleDeleteUser}
-                className="px-6 py-2 rounded-lg bg-red-600 hover:bg-red-700 transition"
-              >
-                {isDeleting ? "Deleting..." : "Yes, Delete"}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Delete user?"
+        busy={isDeleting}
+      >
+        <p className="text-sm text-muted-foreground">
+          Are you sure you want to delete this user? This action cannot be undone.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setShowDeleteModal(false)}
+            disabled={isDeleting}
+            className="btn-outline"
+          >
+            Cancel
+          </button>
+          <button type="button" onClick={handleDeleteUser} disabled={isDeleting} className="btn-danger">
+            {isDeleting && <Spinner />}
+            {isDeleting ? "Deleting..." : "Yes, Delete"}
+          </button>
         </div>
-      )}
+      </Modal>
 
       {/* ---------------- APPROVE MODAL ---------------- */}
-      {showApproveModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-[#0C111D] border border-gray-700 rounded-xl p-6 w-[90%] max-w-md text-white">
-
-            <h3 className="text-xl font-bold mb-3">Approve User?</h3>
-            <p className="text-gray-400 mb-6">
-              Are you sure you want to approve this user?
-            </p>
-
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowApproveModal(false)}
-                className="px-6 py-2 rounded-lg border border-gray-600 hover:border-gray-400 transition"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={() => handleUpdateStatus("approved")}
-                className="px-6 py-2 rounded-lg bg-green-600 hover:bg-green-700 transition"
-              >
-                {isUpdatingStatus ? "Processing..." : "Approve"}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={showApproveModal}
+        onClose={() => setShowApproveModal(false)}
+        title="Approve user?"
+        busy={isUpdatingStatus}
+      >
+        <p className="text-sm text-muted-foreground">Are you sure you want to approve this user?</p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setShowApproveModal(false)}
+            disabled={isUpdatingStatus}
+            className="btn-outline"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => handleUpdateStatus("approved")}
+            disabled={isUpdatingStatus}
+            className="btn-gold"
+          >
+            {isUpdatingStatus && <Spinner />}
+            {isUpdatingStatus ? "Processing..." : "Approve"}
+          </button>
         </div>
-      )}
+      </Modal>
 
       {/* ---------------- REJECT MODAL ---------------- */}
-      {showRejectModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-[#0C111D] border border-gray-700 rounded-xl p-6 w-[90%] max-w-md text-white">
-
-            <h3 className="text-xl font-bold mb-3">Reject User?</h3>
-            <p className="text-gray-400 mb-6">
-              Are you sure you want to reject this user?
-            </p>
-
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowRejectModal(false)}
-                className="px-6 py-2 rounded-lg border border-gray-600 hover:border-gray-400 transition"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={() => handleUpdateStatus("rejected")}
-                className="px-6 py-2 rounded-lg bg-yellow-600 hover:bg-yellow-700 transition"
-              >
-                {isUpdatingStatus ? "Processing..." : "Reject"}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={showRejectModal}
+        onClose={() => setShowRejectModal(false)}
+        title="Reject user?"
+        busy={isUpdatingStatus}
+      >
+        <p className="text-sm text-muted-foreground">Are you sure you want to reject this user?</p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setShowRejectModal(false)}
+            disabled={isUpdatingStatus}
+            className="btn-outline"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => handleUpdateStatus("rejected")}
+            disabled={isUpdatingStatus}
+            className="btn-danger"
+          >
+            {isUpdatingStatus && <Spinner />}
+            {isUpdatingStatus ? "Processing..." : "Reject"}
+          </button>
         </div>
-      )}
-
+      </Modal>
     </div>
   );
 };

@@ -24,12 +24,12 @@ export const SuccessToast = (message) => {
   toastId = toast.success(message, {
     duration: 3000,
     style: {
-      background: "green",
+      background: "#1f7a57",
       color: "#fff",
     },
     iconTheme: {
       primary: "white",
-      secondary: "green",
+      secondary: "#1f7a57",
     },
   });
 };
@@ -39,12 +39,12 @@ export const ErrorToast = (message) => {
   toastId = toast.error(message, {
     duration: 3000,
     style: {
-      background: "#ff4d4d",
+      background: "#b8433a",
       color: "#fff",
     },
     iconTheme: {
       primary: "white",
-      secondary: "#ff4d4d",
+      secondary: "#b8433a",
     },
   });
 };

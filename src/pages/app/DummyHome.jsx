@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { FaUsers, FaClipboardList, FaFileContract, FaBell, FaCog, FaChevronRight, FaChevronLeft, FaEye } from "react-icons/fa";
+import { FaUsers, FaClipboardList, FaFileContract, FaBell, FaChevronRight, FaChevronLeft, FaEye } from "react-icons/fa";
 import { useNavigate } from "react-router";
 import axios from "../../axios";  // Import axios instance
 import Cookies from "js-cookie";
 import { ErrorToast } from "../../components/global/Toaster";
+import { Avatar, Card, EmptyState, PageHeader, SkeletonBlock } from "../../components/ui/primitives";
 import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Legend } from "recharts";
 
 const DummyHome = () => {
@@ -71,10 +72,10 @@ const DummyHome = () => {
   };
 
   const statCards = [
-    { title: "Active Users", value: stats.activeUsers, icon: <FaUsers />, color: "#DAB462" },
-    { title: "Job Postings", value: stats.jobPostings, icon: <FaClipboardList />, color: "#DAB462" },
-    { title: "Contracts", value: stats.contracts, icon: <FaFileContract />, color: "#DAB462" },
-    { title: "Notifications", value: stats.notifications, icon: <FaBell />, color: "#DAB462" },
+    { title: "Active Users", value: stats.activeUsers, icon: <FaUsers /> },
+    { title: "Job Postings", value: stats.jobPostings, icon: <FaClipboardList /> },
+    { title: "Contracts", value: stats.contracts, icon: <FaFileContract /> },
+    { title: "Notifications", value: stats.notifications, icon: <FaBell /> },
   ];
 
   const lineData = [
@@ -103,131 +104,193 @@ const DummyHome = () => {
     setPagination({ ...pagination, currentPage: page });
   };
 
+  const chartAxis = { stroke: "#9db0bd", fontSize: 12, tickLine: false, axisLine: false };
+  const tooltipProps = {
+    cursor: { fill: "rgb(255 255 255 / 0.04)" },
+    contentStyle: {
+      background: "#132630",
+      border: "1px solid #243642",
+      borderRadius: 10,
+      color: "#fff",
+      fontSize: 13,
+    },
+    labelStyle: { color: "#9db0bd" },
+  };
+
   return (
-    <div className="p-6 pt-2 w-full space-y-6 h-screen">
-      {/* Heading */}
-      <div className="relative p-6 rounded-2xl text-white shadow-lg border border-gray-700 overflow-hidden mt-4">
-        {/* Accent Bar */}
-        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#B37C26] to-[#DAB462] rounded-t-xl"></div>
-
-        {/* Main Content */}
-        <div className="flex items-center justify-between space-x-4">
-          <div className="flex flex-col">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-gray-100">Dashboard</h1>
-            <p className="text-sm md:text-base text-gray-300 mt-1">Overview of your data</p>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <button className="p-2 rounded-full bg-gray-800 transition duration-300">
-              <FaCog className="w-5 h-5 text-[#DAB462]" />
-            </button>
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="Dashboard" description="Overview of your data" />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((card, idx) => (
-          <div key={idx} className="flex flex-col items-center p-6 background-gradients tex-white rounded-xl shadow-lg hover:shadow-2xl transition relative">
-            <div className="w-16 h-16 flex items-center justify-center button-bg rounded-md mb-4">
-              <div className="text-2xl text-white">{card.icon}</div>
+          <Card key={idx} className="flex items-center gap-4 p-5">
+            <span className="grid size-12 flex-none place-items-center rounded-xl bg-gold-soft text-xl text-gold">
+              {card.icon}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm text-muted-foreground">{card.title}</p>
+              {loading ? (
+                <SkeletonBlock className="mt-1 h-7 w-16" />
+              ) : (
+                <p className="text-2xl font-extrabold tracking-tight">{card.value}</p>
+              )}
             </div>
-            <h3 className="text-sm opacity-80 text-white mb-1">{card.title}</h3>
-            <p className="text-2xl text-white font-semibold">{card.value}</p>
-          </div>
+          </Card>
         ))}
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Revenue by Users */}
-        <div className="background-gradients border border-gray-700 rounded-xl p-6 col-span-2">
-          <h3 className="text-lg font-semibold mb-6 text-white">Revenue by Users</h3>
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="p-5 lg:col-span-2">
+          <h3 className="mb-5 text-base font-bold">Revenue by Users</h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={lineData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-              <XAxis dataKey="name" stroke="#6B7280" />
-              <YAxis stroke="#6B7280" />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="Users" fill="#B37C26" />
-              <Bar dataKey="Listers" fill="#DAB462" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#243642" />
+              <XAxis dataKey="name" {...chartAxis} />
+              <YAxis {...chartAxis} />
+              <Tooltip {...tooltipProps} />
+              <Legend wrapperStyle={{ fontSize: 13 }} />
+              <Bar dataKey="Users" fill="#a9742a" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Listers" fill="#d1a662" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
 
-        {/* Subscription Distribution */}
-        <div className="background-gradients border border-gray-700 rounded-xl p-6">
-          <h3 className="text-lg font-semibold mb-8 text-white">Subscription Distribution</h3>
+        <Card className="p-5">
+          <h3 className="mb-5 text-base font-bold">Subscription Distribution</h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={subscriptionData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-              <XAxis dataKey="plan" stroke="#6B7280" />
-              <YAxis stroke="#6B7280" />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="subscribers" fill="#B37C26" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#243642" />
+              <XAxis dataKey="plan" {...chartAxis} />
+              <YAxis {...chartAxis} />
+              <Tooltip {...tooltipProps} />
+              <Legend wrapperStyle={{ fontSize: 13 }} />
+              <Bar dataKey="subscribers" fill="#c19a4d" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       </div>
 
       {/* Recent Users Section */}
-      <div className="mb-4 background-gradients border border-gray-700 p-6 rounded-xl mt-6">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-2xl font-semibold text-white">Users Management</h3>
-          <button onClick={handleViewAll} className="text-sm text-[#DAB462] hover:underline transition">View All</button>
+      <Card className="mt-6 overflow-hidden">
+        <div className="flex items-center justify-between gap-4 p-5">
+          <h3 className="text-lg font-bold">Users Management</h3>
+          <button
+            type="button"
+            onClick={handleViewAll}
+            className="text-sm font-semibold text-gold hover:underline"
+          >
+            View All
+          </button>
         </div>
 
-        {/* User Table */}
-        <div className="w-full rounded-xl overflow-x-auto space-y-4">
-          <div className="grid grid-cols-6 gap-4 text-left text-sm font-semibold text-gray-300 border-b border-gray-600 pb-4">
-            <div className="px-4">#</div>
-            <div>Name</div>
-            <div>Email</div>
-            <div>Signup Date</div>
-            <div>Gender</div>
-            <div>Actions</div>
-          </div>
-
-          {users.map((user, idx) => (
-            <div key={user._id} className="grid grid-cols-6 gap-4 items-center text-sm text-gray-200 border border-gray-700 bg-gray-800 bg-opacity-40 p-4 rounded-lg hover:bg-opacity-60 transition">
-              <div className="font-medium text-gray-300">{idx + 1}</div>
-              <div className="font-semibold">
-                <img src={user.signUpRecord.profilePicture} alt="Profile" className="w-8 h-8 rounded-full object-cover mr-2 inline-block" />
-                {user.signUpRecord.fullName}
-              </div>
-              <div className="text-sm opacity-80 truncate font-semibold">{user.signUpRecord.email}</div>
-              <div className="text-sm">{new Date(user.signUpRecord.createdAt).toLocaleDateString()}</div>
-              <div className="text-sm">{user.signUpRecord.gender}</div>
-              <div>
-                <button onClick={() => handleViewClick(user._id)} className="text-white border border-gray-700 bg-gray-900 p-2 cursor-pointer items-center flex bg-opacity-80 rounded-full hover:bg-opacity-100 transition">
-                  <FaEye className="w-4 h-4 mr-2 text-[#DAB462]" /> View Details
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th className="w-12">#</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Signup Date</th>
+                <th>Gender</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && users.length === 0 ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    {Array.from({ length: 6 }).map((__, j) => (
+                      <td key={j}>
+                        <SkeletonBlock className="h-5 w-full max-w-[140px]" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>
+                    <EmptyState title="No users yet" message="New sign-ups will appear here." />
+                  </td>
+                </tr>
+              ) : (
+                users.map((user, idx) => (
+                  <tr key={user._id}>
+                    <td className="text-muted-foreground">{idx + 1}</td>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar
+                          src={user.signUpRecord?.profilePicture}
+                          name={user.signUpRecord?.fullName}
+                          className="size-9"
+                          textClass="text-xs"
+                        />
+                        <span className="truncate font-semibold">{user.signUpRecord?.fullName}</span>
+                      </div>
+                    </td>
+                    <td className="max-w-[240px] truncate" title={user.signUpRecord?.email}>
+                      {user.signUpRecord?.email}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {user.signUpRecord?.createdAt
+                        ? new Date(user.signUpRecord.createdAt).toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td className="capitalize">{user.signUpRecord?.gender}</td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleViewClick(user._id)}
+                        className="btn-outline btn-sm"
+                      >
+                        <FaEye className="size-3.5 text-gold" /> View Details
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </Card>
 
       {/* Pagination */}
-      <div className="flex items-center justify-end mt-8 space-x-2">
-        <button onClick={() => handlePageChange(pagination.currentPage - 1)} className="p-2 rounded-full border border-gray-700 text-gray-300 hover:bg-[#BE8B36] hover:text-white transition" aria-label="Previous Page">
-          <FaChevronLeft className="w-4 h-4" />
-        </button>
-        {[...Array(pagination.totalPages)].map((_, index) => (
+      {pagination.totalPages > 1 && (
+        <nav aria-label="Pagination" className="mt-6 flex flex-wrap items-center justify-end gap-2">
           <button
-            key={index}
-            onClick={() => handlePageChange(index + 1)}
-            className={`px-4 py-2 rounded-xl border border-gray-700 text-sm transition ${pagination.currentPage === index + 1 ? "bg-[#BE8B36] text-white" : "text-gray-300 hover:bg-gray-700"}`}
+            type="button"
+            onClick={() => handlePageChange(pagination.currentPage - 1)}
+            disabled={pagination.currentPage <= 1}
+            className="btn-outline btn-sm size-9 !px-0"
+            aria-label="Previous Page"
           >
-            {index + 1}
+            <FaChevronLeft className="size-3.5" />
           </button>
-        ))}
-        <button onClick={() => handlePageChange(pagination.currentPage + 1)} className="p-2 rounded-full border border-gray-700 text-gray-300 hover:bg-[#BE8B36] hover:text-white transition" aria-label="Next Page">
-          <FaChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+          {[...Array(pagination.totalPages)].map((_, index) => (
+            <button
+              type="button"
+              key={index}
+              onClick={() => handlePageChange(index + 1)}
+              aria-current={pagination.currentPage === index + 1 ? "page" : undefined}
+              className={`${
+                pagination.currentPage === index + 1 ? "btn-gold" : "btn-outline"
+              } btn-sm min-w-9 !px-3`}
+            >
+              {index + 1}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => handlePageChange(pagination.currentPage + 1)}
+            disabled={pagination.currentPage >= pagination.totalPages}
+            className="btn-outline btn-sm size-9 !px-0"
+            aria-label="Next Page"
+          >
+            <FaChevronRight className="size-3.5" />
+          </button>
+        </nav>
+      )}
     </div>
   );
 };
