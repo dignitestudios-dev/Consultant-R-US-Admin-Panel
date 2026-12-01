@@ -7,23 +7,30 @@ export const baseUrl = "https://api.staging.consultantsrus.co";
 
 // export const baseUrl = "https://155e-45-199-187-86.ngrok-free.app";
 
+let fingerprintPromise = null;
+
 async function getDeviceFingerprint() {
-  const fp = FingerprintJS.load();
-  const result =  fp.get();
-  console.log(result.visitorId); // Unique device ID
-  return result.visitorId;
+  if (!fingerprintPromise) {
+    fingerprintPromise = (async () => {
+      try {
+        const fp = await FingerprintJS.load();
+        const result = await fp?.get();
+        return result?.visitorId || "";
+      } catch (error) {
+        console.error("Failed to get device fingerprint:", error);
+        return "";
+      }
+    })();
+  }
+  return fingerprintPromise;
 }
 
 const instance = axios.create({
   baseURL: baseUrl,
-  headers: {
-    devicemodel: getDeviceFingerprint(),
-    deviceuniqueid: getDeviceFingerprint(),
-  },
   timeout: 10000, // 10 seconds timeout
 });
 
-instance.interceptors.request.use((request) => {
+instance.interceptors.request.use(async (request) => {
   const token = Cookies.get("token");
   if (!navigator.onLine) {
     // No internet connection
@@ -34,11 +41,17 @@ instance.interceptors.request.use((request) => {
     // return Promise.reject(new Error("No internet connection"));
   }
 
+  const fingerprint = await getDeviceFingerprint();
+
   // Merge existing headers with token
   request.headers = {
-    ...request.headers, // Keep existing headers like devicemodel and deviceuniqueid
+    ...request.headers, // Keep existing headers
+    ...(fingerprint && {
+      devicemodel: fingerprint,
+      deviceuniqueid: fingerprint,
+    }),
     Accept: "application/json, text/plain, */*",
-    ...(token && { Authorization: `Bearer ${token}` }), // Add Authorization only if token exists
+    ...(token && !request.headers?.Authorization && { Authorization: `Bearer ${token}` }), // Add Authorization only if token exists and not explicitly set
   };
 
   return request;
@@ -52,12 +65,16 @@ instance.interceptors.response.use(
       ErrorToast("Your internet connection is slow. Please try again.");
     }
 
-    if (error.response && error.response.status === 401) {
-      // Unauthorized error
+    if (error?.response?.status === 401) {
+      // Unauthorized error: clear auth state and redirect to login
       Cookies.remove("token");
       Cookies.remove("user");
+      localStorage.clear();
+      sessionStorage.clear();
       ErrorToast("Session expired. Please relogin");
-      // window.location.href = "/";s
+      if (window.location.pathname !== "/auth/login") {
+        window.location.replace("/auth/login");
+      }
     }
 
     return Promise.reject(error);

@@ -1,110 +1,163 @@
-import React, { useState, useRef } from "react";
-import { useNavigate } from "react-router";
+import React, { useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { IoIosArrowBack } from "react-icons/io";
 import { FiLoader } from "react-icons/fi";
 import { Logo } from "../../assets/export";
-import { ErrorToast } from "../../components/global/Toaster";
+import { ErrorToast, SuccessToast } from "../../components/global/Toaster";
 import axios from "../../axios";
+
+const OTP_LENGTH = 6;
+
+const verificationSchema = z.object({
+  otp: z
+    .string()
+    .regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), `Please enter the ${OTP_LENGTH}-digit OTP.`),
+});
 
 const Verification = () => {
   const navigate = useNavigate();
-  const [otp, setOtp] = useState(["", "", "", ""]);
-  const [loading, setLoading] = useState(false);
-
+  const location = useLocation();
+  const email = location.state?.email || sessionStorage.getItem("admin_reset_email") || "";
   const inputRefs = useRef([]);
 
+  const {
+    watch,
+    setValue,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(verificationSchema),
+    defaultValues: { otp: "" },
+  });
+
+  const otpValue = watch("otp") || "";
+  const digits = Array.from({ length: OTP_LENGTH }, (_, i) => otpValue[i] || "");
+
+  const updateOtpDigits = (nextDigits) => {
+    setValue("otp", nextDigits.join(""), { shouldValidate: true });
+  };
+
   const handleChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return; // Only allow digits
+    const clean = value.replace(/\D/g, "");
+    if (!clean && value !== "") return;
 
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
+    if (clean.length > 1) {
+      const chars = clean.slice(0, OTP_LENGTH).split("");
+      const next = Array(OTP_LENGTH).fill("");
+      chars.forEach((ch, idx) => {
+        next[idx] = ch;
+      });
+      updateOtpDigits(next);
+      inputRefs.current[Math.min(chars.length, OTP_LENGTH - 1)]?.focus();
+      return;
+    }
 
-    if (value && index < 3) {
-      inputRefs.current[index + 1].focus(); // Move to next input
+    const next = [...digits];
+    next[index] = clean;
+    updateOtpDigits(next);
+
+    if (clean && index < OTP_LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
     }
   };
 
   const handleBackspace = (index, e) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1].focus();
+    if (e.key === "Backspace" && !digits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
     }
   };
 
-  const handleVerifyOTP = async () => {
-    const otpCode = otp.join("");
-    if (otpCode.length < 4) {
-      ErrorToast("Please enter the 4-digit OTP.");
+  const onSubmit = async (values) => {
+    if (!email) {
+      ErrorToast("Missing email. Please start from Forgot Password.");
+      navigate("/auth/forgot-password");
       return;
     }
 
-    setLoading(true);
     try {
-      // Example API call:
-      /*
-      const response = await axios.post("/auth/verify-otp", { otp: otpCode });
-      if (response.data.success) {
-        navigate("/auth/reset-password");
+      const response = await axios.post("/auth/admin-verify-reset-otp", {
+        email,
+        otp: values.otp,
+      });
+
+      if (response?.data?.success) {
+        const resetToken = response?.data?.data?.token;
+        if (!resetToken) {
+          ErrorToast("Reset token missing in response.");
+          return;
+        }
+        sessionStorage.setItem("admin_reset_token", resetToken);
+        SuccessToast(response?.data?.message || "OTP verified!");
+        navigate("/auth/reset-password", { state: { resetToken } });
       } else {
-        ErrorToast(response.data.message || "Invalid OTP.");
+        ErrorToast(response?.data?.message || "Invalid OTP.");
       }
-      */
-      console.log("OTP entered:", otpCode);
-      navigate("/auth/reset-password"); // Placeholder navigation
     } catch (error) {
       console.error("OTP Verification Error:", error);
-      ErrorToast("An error occurred. Please try again.");
-    } finally {
-      setLoading(false);
+      ErrorToast(error?.response?.data?.message || "An error occurred. Please try again.");
     }
   };
 
   return (
-    <div className="w-full flex items-center justify-center p-4">
-      <div className="surface relative w-full max-w-md p-8 flex flex-col items-center shadow-2xl">
-        {/* Logo & Title */}
-        <div className="flex flex-col items-center mb-8">
-          <img src={Logo} alt="logo" className="w-20 h-20 mb-4 object-contain" />
-          <h2 className="text-2xl font-extrabold tracking-tight text-center">
-            Verify OTP
-          </h2>
-          <p className="text-muted-foreground text-sm mt-1.5 text-center">
-            Enter the 4-digit code sent to your email
+    <div className="flex w-full items-center justify-center p-4">
+      <div className="surface relative flex w-full max-w-md flex-col items-center p-8 shadow-2xl">
+        <Link
+          to="/auth/forgot-password"
+          className="mb-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-muted-foreground transition hover:text-foreground"
+        >
+          <IoIosArrowBack /> Back
+        </Link>
+
+        <div className="mb-8 flex flex-col items-center">
+          <img src={Logo} alt="Consultants R US" className="mb-4 h-20 w-auto object-contain" />
+          <h2 className="text-center text-2xl font-extrabold tracking-tight">Verify OTP</h2>
+          <p className="mt-1.5 text-center text-sm text-muted-foreground">
+            Enter the 6-digit code sent to{" "}
+            <span className="font-semibold text-foreground">{email || "your email"}</span>
           </p>
         </div>
 
-        {/* OTP Inputs */}
-        <div className="flex justify-between w-full max-w-xs mb-6 gap-4">
-          {otp.map((digit, index) => (
-            <input
-              key={index}
-              type="text"
-              maxLength="1"
-              value={digit}
-              ref={(el) => (inputRefs.current[index] = el)}
-              onChange={(e) => handleChange(index, e.target.value)}
-              onKeyDown={(e) => handleBackspace(index, e)}
-              inputMode="numeric" autoComplete="one-time-code" aria-label={`Digit ${index + 1}`} className="input !h-16 !w-16 !px-0 text-center text-xl font-bold"
-            />
-          ))}
-        </div>
+        <form className="flex w-full flex-col items-center" noValidate onSubmit={handleSubmit(onSubmit)}>
+          <div className="mb-3 flex w-full justify-between gap-2">
+            {digits.map((digit, index) => (
+              <input
+                key={index}
+                type="text"
+                maxLength={OTP_LENGTH}
+                value={digit}
+                ref={(el) => (inputRefs.current[index] = el)}
+                onChange={(e) => handleChange(index, e.target.value)}
+                onKeyDown={(e) => handleBackspace(index, e)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label={`Digit ${index + 1}`}
+                className={`input !h-14 !w-12 !px-0 text-center text-xl font-bold ${
+                  errors.otp ? "!border-destructive" : ""
+                }`}
+              />
+            ))}
+          </div>
 
-        {/* Verify Button */}
-        <button
-          type="button"
-          onClick={handleVerifyOTP}
-          disabled={loading}
-          className="btn-gold w-full h-12 text-[15px]"
-        >
-          {loading ? (
-            <>
-              <FiLoader className="animate-spin text-lg" />
-              Verifying...
-            </>
-          ) : (
-            "Verify OTP"
+          {errors.otp && (
+            <p role="alert" className="mb-4 text-sm text-destructive">
+              {errors.otp.message}
+            </p>
           )}
-        </button>
+
+          <button type="submit" disabled={isSubmitting} className="btn-gold mt-3 h-12 w-full text-[15px]">
+            {isSubmitting ? (
+              <>
+                <FiLoader className="animate-spin text-lg" />
+                Verifying...
+              </>
+            ) : (
+              "Verify OTP"
+            )}
+          </button>
+        </form>
       </div>
     </div>
   );

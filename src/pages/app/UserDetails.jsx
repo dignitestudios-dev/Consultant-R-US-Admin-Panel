@@ -1,6 +1,14 @@
-import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import React, { useEffect, useState, useCallback } from "react";
+import { Link, useParams } from "react-router";
+import {
+  ArrowLeft,
+  Ban,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 import axios from "../../axios";
 import { ErrorToast, SuccessToast } from "../../components/global/Toaster";
 import {
@@ -23,86 +31,127 @@ const BackLink = () => (
   </Link>
 );
 
+const DocumentGroup = ({ title, items }) => {
+  const list = Array.isArray(items) ? items.filter(Boolean) : items ? [items] : [];
+  return (
+    <div>
+      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{title}</p>
+      {!list.length ? (
+        <p className="mt-1 text-sm text-muted-foreground">None uploaded</p>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {list.map((url, idx) => (
+            <a
+              key={`${title}-${idx}`}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-outline btn-sm inline-flex items-center gap-1.5"
+            >
+              <FileText className="size-3.5 text-gold" />
+              <span>
+                {title} {list.length > 1 ? `#${idx + 1}` : ""}
+              </span>
+              <ExternalLink className="size-3" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const UserDetails = () => {
-  const navigate = useNavigate();
   const { userId } = useParams();
 
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Delete user states
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // Approve / Reject states
+  // Approve / Reject modals
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  // Fetch user details
-  const fetchUser = async () => {
+  // Suspend / Unsuspend modal
+  const [showSuspendModal, setShowSuspendModal] = useState(false);
+  const [isTogglingSuspend, setIsTogglingSuspend] = useState(false);
+
+  const fetchUser = useCallback(async () => {
+    setIsLoading(true);
     try {
       const response = await axios.get(`/admin/get-user/${userId}`);
-      if (response.data.success) {
-        setUser(response.data.data.user);
+      if (response?.data?.success) {
+        setUser(response?.data?.data?.user ?? null);
+      } else {
+        ErrorToast(response?.data?.message || "Failed to fetch user details.");
       }
     } catch (error) {
       console.error("Error fetching user:", error);
+      ErrorToast("Failed to fetch user details.");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     fetchUser();
-  }, [userId]);
+  }, [fetchUser]);
 
-  // DELETE USER
-  const handleDeleteUser = async () => {
-    try {
-      setIsDeleting(true);
-      const res = await axios.post(`/admin/delete-user/${userId}`);
-
-      if (res.data.success) {
-        SuccessToast("User deleted successfully.");
-        navigate("/app/users");
-      }
-    } catch (error) {
-      ErrorToast("Failed to delete user.");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  // APPROVE / REJECT USER API
   const handleUpdateStatus = async (status) => {
     try {
       setIsUpdatingStatus(true);
+      const body =
+        status === "rejected" && rejectReason.trim()
+          ? { status, reason: rejectReason.trim() }
+          : { status };
 
-      const res = await axios.post("/admin/approve-reject-user", {
-        userId,
-        status,
-      });
+      const res = await axios.patch(`/admin/users/${userId}/status`, body);
 
-      if (res.data.success) {
+      if (res?.data?.success) {
         SuccessToast(`User ${status} successfully.`);
-
-        // Close Modals
         setShowApproveModal(false);
         setShowRejectModal(false);
-
-        // Refresh user
+        setRejectReason("");
         fetchUser();
+      } else {
+        ErrorToast(res?.data?.message || "Failed to update user status.");
       }
     } catch (error) {
-      ErrorToast("Failed to update user status.");
+      ErrorToast(error?.response?.data?.message || "Failed to update user status.");
       console.error(error);
     } finally {
       setIsUpdatingStatus(false);
     }
   };
 
-  // ---------------------------- UI START ----------------------------
+  const isSuspended = String(user?.status ?? "").toLowerCase() === "suspended";
+
+  const handleToggleSuspend = async () => {
+    try {
+      setIsTogglingSuspend(true);
+      const endpoint = isSuspended
+        ? `/admin/users/${userId}/unsuspend`
+        : `/admin/users/${userId}/suspend`;
+
+      const res = await axios.patch(endpoint);
+
+      if (res?.data?.success) {
+        SuccessToast(
+          isSuspended ? "User unsuspended successfully." : "User suspended successfully."
+        );
+        setShowSuspendModal(false);
+        fetchUser();
+      } else {
+        ErrorToast(res?.data?.message || "Failed to update suspension status.");
+      }
+    } catch (error) {
+      ErrorToast(error?.response?.data?.message || "Failed to update suspension status.");
+      console.error(error);
+    } finally {
+      setIsTogglingSuspend(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -134,90 +183,132 @@ const UserDetails = () => {
     );
   }
 
+  const fullName = user?.fullName || user?.signUpRecord?.fullName || "—";
+  const photo = user?.photo || user?.signUpRecord?.profilePicture;
+  const email = user?.email || user?.signUpRecord?.email;
+  const phone = user?.phone || user?.signUpRecord?.phone;
+  const gender = user?.gender || user?.signUpRecord?.gender;
+  const statusKey = String(user?.status ?? "").toLowerCase();
+  const canApproveOrReject = statusKey !== "rejected" && statusKey !== "suspended";
+
   return (
     <div>
       <PageHeader back={<BackLink />} title="User Details" />
 
       {/* PROFILE CARD */}
       <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
-        <Avatar
-          src={user.signUpRecord?.profilePicture}
-          name={user.signUpRecord?.fullName}
-          className="size-20"
-          textClass="text-2xl"
-        />
+        <Avatar src={photo} name={fullName} className="size-20" textClass="text-2xl" />
 
         <div className="min-w-0">
-          <h2 className="break-words text-xl font-extrabold tracking-tight">
-            {user.signUpRecord?.fullName}
-          </h2>
-          {user.jobTitle && <p className="text-sm text-muted-foreground">{user.jobTitle}</p>}
-          {user.industry && <p className="text-sm text-muted-foreground">{user.industry}</p>}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="break-words text-xl font-extrabold tracking-tight">{fullName}</h2>
+            <StatusBadge status={user?.status} />
+          </div>
+          {user?.jobTitle && <p className="mt-0.5 text-sm text-muted-foreground">{user.jobTitle}</p>}
+          {user?.industry && <p className="text-sm text-muted-foreground">{user.industry}</p>}
         </div>
 
-        <div className="flex items-center gap-3 sm:ml-auto">
-          {/* Approve / Reject buttons are intentionally disabled for now. */}
-          <button type="button" onClick={() => setShowDeleteModal(true)} className="btn-danger">
-            <Trash2 className="size-4" /> Delete User
+        <div className="flex flex-wrap items-center gap-2.5 sm:ml-auto">
+          {canApproveOrReject && statusKey !== "approved" && (
+            <button
+              type="button"
+              onClick={() => setShowApproveModal(true)}
+              className="btn-gold btn-sm"
+            >
+              <CheckCircle2 className="size-4" /> Approve
+            </button>
+          )}
+          {canApproveOrReject && (
+            <button
+              type="button"
+              onClick={() => setShowRejectModal(true)}
+              className="btn-outline btn-sm border-destructive/50 text-destructive hover:bg-destructive/10"
+            >
+              <XCircle className="size-4" /> Reject
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowSuspendModal(true)}
+            className={isSuspended ? "btn-outline btn-sm" : "btn-danger btn-sm"}
+          >
+            {isSuspended ? (
+              <>
+                <ShieldCheck className="size-4 text-success" /> Unsuspend
+              </>
+            ) : (
+              <>
+                <Ban className="size-4" /> Suspend
+              </>
+            )}
           </button>
         </div>
       </Card>
 
       {/* INFO GRID */}
-      <Card className="mt-6 grid grid-cols-1 gap-6 p-6 sm:grid-cols-2">
-        <Fact label="Number">
-          <p>{user.signUpRecord?.phone || "N/A"}</p>
-          <p className="text-xs font-medium text-muted-foreground">{user.email}</p>
+      <Card className="mt-6 grid grid-cols-1 gap-6 p-6 sm:grid-cols-2 lg:grid-cols-3">
+        <Fact label="Contact">
+          <p>{phone || "N/A"}</p>
+          <p className="text-xs font-medium text-muted-foreground">{email || "N/A"}</p>
         </Fact>
 
-        <Fact label="Experience">{user.experience} Years</Fact>
+        <Fact label="Gender">
+          <span className="capitalize">{gender || "N/A"}</span>
+        </Fact>
 
-        <Fact label="Preferred Job Type">{user.prefferedJobTypes?.join(", ")}</Fact>
+        <Fact label="Experience">{user?.experience ?? 0} Years</Fact>
+
+        <Fact label="Preferred Job Type">
+          {user?.prefferedJobTypes?.length ? user.prefferedJobTypes.join(", ") : "N/A"}
+        </Fact>
 
         <Fact label="Availability">
-          <p>{new Date(user.availability).toDateString()}</p>
-          <p className="text-xs font-medium text-muted-foreground">{user.shiftType} Shift</p>
+          <p>{user?.availability ? new Date(user.availability).toDateString() : "N/A"}</p>
+          {user?.shiftType && (
+            <p className="text-xs font-medium text-muted-foreground">{user.shiftType} Shift</p>
+          )}
         </Fact>
 
-        <Fact label="Status">
-          <StatusBadge status={user.status} />
+        <Fact label="Subscription">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={user?.subscription?.status || "none"} />
+            {user?.subscription?.renewalDate && (
+              <span className="text-xs text-muted-foreground">
+                Renews {new Date(user.subscription.renewalDate).toLocaleDateString()}
+              </span>
+            )}
+          </div>
+        </Fact>
+
+        <Fact label="Joined">
+          {user?.joinedAt ? new Date(user.joinedAt).toLocaleString() : "N/A"}
+        </Fact>
+
+        <Fact label="Last Active">
+          {user?.lastActiveAt ? new Date(user.lastActiveAt).toLocaleString() : "N/A"}
         </Fact>
       </Card>
 
-      {/* ---------------- DELETE MODAL ---------------- */}
-      <Modal
-        open={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        title="Delete user?"
-        busy={isDeleting}
-      >
-        <p className="text-sm text-muted-foreground">
-          Are you sure you want to delete this user? This action cannot be undone.
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setShowDeleteModal(false)}
-            disabled={isDeleting}
-            className="btn-outline"
-          >
-            Cancel
-          </button>
-          <button type="button" onClick={handleDeleteUser} disabled={isDeleting} className="btn-danger">
-            {isDeleting && <Spinner />}
-            {isDeleting ? "Deleting..." : "Yes, Delete"}
-          </button>
+      {/* DOCUMENTS */}
+      <Card className="mt-6 p-6">
+        <h3 className="mb-4 text-base font-bold">Documents</h3>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <DocumentGroup title="Resumes" items={user?.documents?.resumes ?? user?.documents?.resume} />
+          <DocumentGroup title="Certificates" items={user?.documents?.certificates} />
+          <DocumentGroup title="Degrees" items={user?.documents?.degrees} />
         </div>
-      </Modal>
+      </Card>
 
       {/* ---------------- APPROVE MODAL ---------------- */}
       <Modal
         open={showApproveModal}
         onClose={() => setShowApproveModal(false)}
-        title="Approve user?"
+        title="Approve consultant?"
         busy={isUpdatingStatus}
       >
-        <p className="text-sm text-muted-foreground">Are you sure you want to approve this user?</p>
+        <p className="text-sm text-muted-foreground">
+          Approving this consultant will send them an email and push notification.
+        </p>
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
@@ -243,10 +334,28 @@ const UserDetails = () => {
       <Modal
         open={showRejectModal}
         onClose={() => setShowRejectModal(false)}
-        title="Reject user?"
+        title="Reject consultant?"
         busy={isUpdatingStatus}
       >
-        <p className="text-sm text-muted-foreground">Are you sure you want to reject this user?</p>
+        <p className="text-sm text-muted-foreground">
+          Rejection is final and cannot be undone. An email and push notification will be sent.
+        </p>
+        <div className="mt-4">
+          <label htmlFor="reject-user-reason" className="label">
+            Reason (optional)
+          </label>
+          <textarea
+            id="reject-user-reason"
+            maxLength={500}
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="e.g. Incomplete certification documents"
+            className="input"
+          />
+          <p className="mt-1 text-right text-xs text-muted-foreground">
+            {rejectReason.length}/500
+          </p>
+        </div>
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
@@ -263,7 +372,44 @@ const UserDetails = () => {
             className="btn-danger"
           >
             {isUpdatingStatus && <Spinner />}
-            {isUpdatingStatus ? "Processing..." : "Reject"}
+            {isUpdatingStatus ? "Rejecting..." : "Reject"}
+          </button>
+        </div>
+      </Modal>
+
+      {/* ---------------- SUSPEND / UNSUSPEND MODAL ---------------- */}
+      <Modal
+        open={showSuspendModal}
+        onClose={() => setShowSuspendModal(false)}
+        title={isSuspended ? "Unsuspend consultant?" : "Suspend consultant?"}
+        busy={isTogglingSuspend}
+      >
+        <p className="text-sm text-muted-foreground">
+          {isSuspended
+            ? "Restoring this consultant will allow them to log in and appear in searches again."
+            : "Suspending this consultant invalidates their active sessions, blocks login, and hides them from company search while preserving their data."}
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setShowSuspendModal(false)}
+            disabled={isTogglingSuspend}
+            className="btn-outline"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleSuspend}
+            disabled={isTogglingSuspend}
+            className={isSuspended ? "btn-gold" : "btn-danger"}
+          >
+            {isTogglingSuspend && <Spinner />}
+            {isTogglingSuspend
+              ? "Processing..."
+              : isSuspended
+              ? "Yes, Unsuspend"
+              : "Yes, Suspend"}
           </button>
         </div>
       </Modal>

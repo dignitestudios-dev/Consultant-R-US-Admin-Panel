@@ -1,75 +1,58 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { FiLoader } from "react-icons/fi";
 import { FaRegEye, FaRegEyeSlash } from "react-icons/fa";
 import { Logo } from "../../assets/export";
-import axios from "../../axios";  // Ensure you're importing the axios instance
+import axios from "../../axios";
 import Cookies from "js-cookie";
 import { ErrorToast } from "../../components/global/Toaster";
 
+const loginSchema = z.object({
+  email: z.string().trim().min(1, "Email is required.").email("Please enter a valid email address."),
+  password: z
+    .string()
+    .min(1, "Password is required.")
+    .min(8, "Password must be at least 8 characters long."),
+});
+
 const DummyLogin = () => {
   const navigate = useNavigate();
-
-  // State
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [emailError, setEmailError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
 
-  // Handlers
-  const handleEmailChange = (e) => setEmail(e.target.value);
-  const handlePasswordChange = (e) => setPassword(e.target.value);
-  const togglePasswordVisibility = () => setShowPassword(!showPassword);
-  const handleForgotClick = () => navigate("/auth/forgot-password");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
-  const handleLogin = async () => {
-    setEmailError("");
-    setPasswordError("");
-
-    // Validation
-    if (!email || !password) {
-      ErrorToast("Please enter both email and password.");
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setEmailError("Please enter a valid email address.");
-      return;
-    }
-
-    if (password.length < 8) {
-      setPasswordError("Password must be at least 8 characters long.");
-      return;
-    }
-
-    setLoading(true);
+  const onSubmit = async (values) => {
     try {
-      // Sending login request
       const response = await axios.post("/auth/admin-login", {
-        email,
-        password,
-        role: "admin",  // Ensure role is passed in the request body
-        fcmToken: "123",  // You might need to dynamically get the FCM token
+        email: values.email,
+        password: values.password,
+        role: "admin",
+        fcmToken: "123",
       });
 
-      if (response.data.success) {
-        // Store token and user data in cookies
-        Cookies.set("token", response.data.data.token);
-        Cookies.set("user", JSON.stringify(response.data.data.user));
-
-        // Navigate to dashboard
+      if (response?.data?.success) {
+        Cookies.set("token", response?.data?.data?.token ?? "");
+        Cookies.set("user", JSON.stringify(response?.data?.data?.user ?? {}));
         navigate("/app/dashboard");
       } else {
-        ErrorToast(response.data.message || "An unknown error occurred.");
+        ErrorToast(response?.data?.message || "An unknown error occurred.");
       }
     } catch (error) {
       console.error("Login error:", error);
-      ErrorToast("An error occurred. Please try again.");
-    } finally {
-      setLoading(false);
+      ErrorToast(error?.response?.data?.message || "An error occurred. Please try again.");
     }
   };
 
@@ -86,14 +69,7 @@ const DummyLogin = () => {
         </div>
 
         {/* Form */}
-        <form
-          className="flex w-full flex-col gap-5"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!loading) handleLogin();
-          }}
-        >
+        <form className="flex w-full flex-col gap-5" noValidate onSubmit={handleSubmit(onSubmit)}>
           {/* Email Field */}
           <div>
             <label htmlFor="email" className="label">
@@ -102,17 +78,15 @@ const DummyLogin = () => {
             <input
               type="email"
               id="email"
-              name="email"
               autoComplete="email"
-              className={`input ${emailError ? "!border-destructive" : ""}`}
               placeholder="you@example.com"
-              value={email}
-              onChange={handleEmailChange}
-              aria-invalid={!!emailError}
+              aria-invalid={!!errors.email}
+              className={`input ${errors.email ? "!border-destructive" : ""}`}
+              {...register("email")}
             />
-            {emailError && (
+            {errors.email && (
               <p role="alert" className="mt-1.5 text-sm text-destructive">
-                {emailError}
+                {errors.email.message}
               </p>
             )}
           </div>
@@ -126,44 +100,42 @@ const DummyLogin = () => {
               <input
                 type={showPassword ? "text" : "password"}
                 id="password"
-                name="password"
                 autoComplete="current-password"
-                className={`input pr-12 ${passwordError ? "!border-destructive" : ""}`}
                 placeholder="Enter your password"
-                value={password}
-                onChange={handlePasswordChange}
-                aria-invalid={!!passwordError}
+                aria-invalid={!!errors.password}
+                className={`input pr-12 ${errors.password ? "!border-destructive" : ""}`}
+                {...register("password")}
               />
               <button
                 type="button"
-                onClick={togglePasswordVisibility}
+                onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition hover:text-foreground"
               >
                 {showPassword ? <FaRegEye /> : <FaRegEyeSlash />}
               </button>
             </div>
-            {passwordError && (
+            {errors.password && (
               <p role="alert" className="mt-1.5 text-sm text-destructive">
-                {passwordError}
+                {errors.password.message}
               </p>
             )}
           </div>
 
           {/* Forgot Password */}
-          {/* <div className="flex justify-end">
+          <div className="flex justify-end">
             <button
               type="button"
-              onClick={handleForgotClick}
-              className="text-yellow-400 hover:text-yellow-300 text-sm font-medium transition"
+              onClick={() => navigate("/auth/forgot-password")}
+              className="text-sm font-semibold text-gold transition hover:underline"
             >
               Forgot Password?
             </button>
-          </div> */}
+          </div>
 
           {/* Submit Button */}
-          <button type="submit" disabled={loading} className="btn-gold h-12 w-full text-[15px]">
-            {loading ? (
+          <button type="submit" disabled={isSubmitting} className="btn-gold h-12 w-full text-[15px]">
+            {isSubmitting ? (
               <>
                 <FiLoader className="animate-spin text-lg" />
                 Logging In...

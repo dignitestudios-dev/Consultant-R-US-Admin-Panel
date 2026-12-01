@@ -1,121 +1,92 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router";
+import React from "react";
+import { Link, useNavigate } from "react-router";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { IoIosArrowBack } from "react-icons/io";
 import { FiLoader } from "react-icons/fi";
 import { Logo } from "../../assets/export";
-import { ErrorToast } from "../../components/global/Toaster";
+import { ErrorToast, SuccessToast } from "../../components/global/Toaster";
 import axios from "../../axios";
+
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().min(1, "Email is required.").email("Please enter a valid email address."),
+});
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [emailError, setEmailError] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const handleEmailChange = (e) => setEmail(e.target.value);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: "" },
+  });
 
-  const handleResetPassword = async () => {
-    // For now, just navigate to verification page
-    navigate("/auth/verification");
-
-    // Uncomment and implement backend logic when ready
-    /*
-    setEmailError("");
-
-    if (!email) {
-      ErrorToast("Please enter your email.");
-      return;
-    }
-
-    setLoading(true);
+  const onSubmit = async (values) => {
     try {
-      const response = await axios.post("/auth/reset-password", { email });
-      if (response.data.success) {
-        navigate("/auth/login");
+      const response = await axios.post("/auth/admin-forgot-password", { email: values.email });
+      if (response?.data?.success) {
+        SuccessToast(response?.data?.message || "OTP sent to your email.");
+        sessionStorage.setItem("admin_reset_email", values.email);
+        navigate("/auth/verification", { state: { email: values.email } });
       } else {
-        ErrorToast(response.data.message || "Failed to reset password.");
+        ErrorToast(response?.data?.message || "Failed to send OTP.");
       }
     } catch (error) {
-      console.error("Reset Password Error:", error);
-      ErrorToast("An error occurred. Please try again.");
-    } finally {
-      setLoading(false);
+      console.error("Forgot Password Error:", error);
+      ErrorToast(error?.response?.data?.message || "An error occurred. Please try again.");
     }
-    */
   };
 
   return (
-    <div className="w-full  flex items-center justify-center  p-4">
-      <div className="surface relative w-full max-w-md p-8 flex flex-col items-center shadow-2xl">
-        {/* Background Logo */}
-        <div className="flex flex-col items-center mb-8">
-                  <img src={Logo} alt="logo" className="w-20 h-20 mb-4 object-contain" />
-                  <h2 className="text-2xl font-extrabold tracking-tight text-center">
-          Forgot Password
-                  </h2>
-                  <p className="text-muted-foreground text-sm mt-1.5 text-center">
-          Enter your email to reset your password
-                  </p>
-                </div>
+    <div className="flex w-full items-center justify-center p-4">
+      <div className="surface relative flex w-full max-w-md flex-col items-center p-8 shadow-2xl">
+        <Link
+          to="/auth/login"
+          className="mb-4 inline-flex items-center gap-1 self-start text-sm font-semibold text-muted-foreground transition hover:text-foreground"
+        >
+          <IoIosArrowBack /> Back to login
+        </Link>
 
-        {/* Title */}
-        
+        <div className="mb-8 flex flex-col items-center">
+          <img src={Logo} alt="Consultants R US" className="mb-4 h-20 w-auto object-contain" />
+          <h2 className="text-center text-2xl font-extrabold tracking-tight">Forgot Password</h2>
+          <p className="mt-1.5 text-center text-sm text-muted-foreground">
+            Enter your admin email to receive a reset OTP
+          </p>
+        </div>
 
-        {/* Form */}
-        <form className="w-full flex flex-col gap-5">
+        <form className="flex w-full flex-col gap-5" noValidate onSubmit={handleSubmit(onSubmit)}>
           <div>
+            <label htmlFor="email" className="label">
+              Email address
+            </label>
             <input
-              type="text"
+              type="email"
               id="email"
-              name="email"
-              value={email}
-              onChange={handleEmailChange}
-              placeholder="Email Address"
-              className="input"
+              placeholder="admin@example.com"
+              aria-invalid={!!errors.email}
+              className={`input ${errors.email ? "!border-destructive" : ""}`}
+              {...register("email")}
             />
-            {emailError && (
-              <p className="text-destructive text-sm mt-1">{emailError}</p>
+            {errors.email && (
+              <p role="alert" className="mt-1 text-sm text-destructive">
+                {errors.email.message}
+              </p>
             )}
           </div>
 
-          {/* Uncomment these fields if you want password reset directly
-          <div>
-            <input
-              type="password"
-              id="newPassword"
-              name="newPassword"
-              placeholder="New Password"
-              value={newPassword}
-              onChange={handleNewPasswordChange}
-              className="input"
-            />
-          </div>
-          <div>
-            <input
-              type="password"
-              id="confirmPassword"
-              name="confirmPassword"
-              placeholder="Confirm Password"
-              value={confirmPassword}
-              onChange={handleConfirmPasswordChange}
-              className="input"
-            />
-          </div>
-          */}
-
-          <button
-            type="button"
-            onClick={handleResetPassword}
-            disabled={loading}
-            className="btn-gold w-full h-12 text-[15px]"
-          >
-            {loading ? (
+          <button type="submit" disabled={isSubmitting} className="btn-gold h-12 w-full text-[15px]">
+            {isSubmitting ? (
               <>
                 <FiLoader className="animate-spin text-lg" />
-                Sending...
+                Sending OTP...
               </>
             ) : (
-              "Forgot Password"
+              "Send Reset OTP"
             )}
           </button>
         </form>

@@ -1,108 +1,175 @@
-import React, { useState, useEffect } from "react";
-import { FaUsers, FaClipboardList, FaFileContract, FaBell, FaChevronRight, FaChevronLeft, FaEye } from "react-icons/fa";
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  FaUsers,
+  FaBuilding,
+  FaClock,
+  FaCrown,
+  FaUserPlus,
+  FaBriefcase,
+} from "react-icons/fa";
 import { useNavigate } from "react-router";
-import axios from "../../axios";  // Import axios instance
-import Cookies from "js-cookie";
+import axios from "../../axios";
 import { ErrorToast } from "../../components/global/Toaster";
-import { Avatar, Card, EmptyState, PageHeader, SkeletonBlock } from "../../components/ui/primitives";
-import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Legend } from "recharts";
+import {
+  Avatar,
+  Card,
+  EmptyState,
+  PageHeader,
+  SkeletonBlock,
+  StatusBadge,
+} from "../../components/ui/primitives";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+} from "recharts";
+
+const PERIOD_OPTIONS = [
+  { value: "last30days", label: "Last 30 days" },
+  { value: "last6months", label: "Last 6 months" },
+  { value: "last12months", label: "Last 12 months" },
+];
 
 const DummyHome = () => {
   const navigate = useNavigate();
 
   const [stats, setStats] = useState({
-    activeUsers: 0,
-    jobPostings: 0,
-    contracts: 0,
-    notifications: 0,
+    totalConsultants: 0,
+    consultantsJoinedLast30Days: 0,
+    totalCompanies: 0,
+    companiesJoinedLast30Days: 0,
+    pendingApprovals: 0,
+    activeSubscriptions: 0,
   });
-  const [users, setUsers] = useState([]);
-  const [pagination, setPagination] = useState({
-    currentPage: 1,
-    totalPages: 1,
-    itemsPerPage: 20,
+  const [recentActivity, setRecentActivity] = useState({
+    consultants: [],
+    companies: [],
   });
-  const [loading, setLoading] = useState(false);
+  const [loadingDashboard, setLoadingDashboard] = useState(true);
 
-  // Fetch dashboard data
-  const fetchDashboardData = async (page = 1) => {
-    setLoading(true);
+  const [period, setPeriod] = useState("last30days");
+  const [graphs, setGraphs] = useState({
+    signups: [],
+    subscriptions: { active: 0, expired: 0, never: 0 },
+    profileViews: [],
+  });
+  const [loadingGraphs, setLoadingGraphs] = useState(true);
+
+  const fetchDashboard = useCallback(async () => {
+    setLoadingDashboard(true);
     try {
-      const token = Cookies.get("token");
-      const response = await axios.get(`/admin/admin-dashboard?page=${page}&limit=${pagination.itemsPerPage}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (response.data.success) {
+      const response = await axios.get("/admin/admin-dashboard");
+      if (response?.data?.success) {
+        const payload = response?.data?.data;
+        const s = payload?.stats;
         setStats({
-          activeUsers: response.data.data.activeUsers,
-          jobPostings: response.data.data.jobPostings,
-          contracts: response.data.data.contracts,
-          notifications: response.data.data.notifications,
+          totalConsultants: s?.totalConsultants ?? 0,
+          consultantsJoinedLast30Days: s?.consultantsJoinedLast30Days ?? 0,
+          totalCompanies: s?.totalCompanies ?? 0,
+          companiesJoinedLast30Days: s?.companiesJoinedLast30Days ?? 0,
+          pendingApprovals: s?.pendingApprovals ?? 0,
+          activeSubscriptions: s?.activeSubscriptions ?? 0,
         });
-        setUsers(response.data.data.users);
-        setPagination({
-          ...pagination,
-          currentPage: response.data.data.pagination.currentPage,
-          totalPages: response.data.data.pagination.totalPages,
+        setRecentActivity({
+          consultants: Array.isArray(payload?.recentActivity?.consultants)
+            ? payload.recentActivity.consultants
+            : [],
+          companies: Array.isArray(payload?.recentActivity?.companies)
+            ? payload.recentActivity.companies
+            : [],
         });
       } else {
-        ErrorToast(response.data.message || "Failed to fetch dashboard data");
+        ErrorToast(response?.data?.message || "Failed to fetch dashboard data");
       }
     } catch (error) {
       console.error("Error fetching dashboard data", error);
       ErrorToast("An error occurred while fetching dashboard data.");
     } finally {
-      setLoading(false);
+      setLoadingDashboard(false);
     }
-  };
+  }, []);
+
+  const fetchGraphs = useCallback(async (selectedPeriod) => {
+    setLoadingGraphs(true);
+    try {
+      const response = await axios.get(`/admin/admin-dashboard/graphs?period=${selectedPeriod}`);
+      if (response?.data?.success) {
+        const payload = response?.data?.data;
+        setGraphs({
+          signups: Array.isArray(payload?.signups) ? payload.signups : [],
+          subscriptions: {
+            active: payload?.subscriptions?.active ?? 0,
+            expired: payload?.subscriptions?.expired ?? 0,
+            never: payload?.subscriptions?.never ?? 0,
+          },
+          profileViews: Array.isArray(payload?.profileViews) ? payload.profileViews : [],
+        });
+      } else {
+        ErrorToast(response?.data?.message || "Failed to fetch dashboard graphs");
+      }
+    } catch (error) {
+      console.error("Error fetching dashboard graphs", error);
+      ErrorToast("An error occurred while fetching dashboard graphs.");
+    } finally {
+      setLoadingGraphs(false);
+    }
+  }, []);
 
   useEffect(() => {
-    fetchDashboardData(pagination.currentPage);
-  }, [pagination.currentPage]);
+    fetchDashboard();
+  }, [fetchDashboard]);
 
-  const handleViewAll = () => {
-    navigate('/app/users');
-  };
-
-  const handleViewClick = (userId) => {
-    navigate(`/app/user-details/${userId}`);
-  };
+  useEffect(() => {
+    fetchGraphs(period);
+  }, [fetchGraphs, period]);
 
   const statCards = [
-    { title: "Active Users", value: stats.activeUsers, icon: <FaUsers /> },
-    { title: "Job Postings", value: stats.jobPostings, icon: <FaClipboardList /> },
-    { title: "Contracts", value: stats.contracts, icon: <FaFileContract /> },
-    { title: "Notifications", value: stats.notifications, icon: <FaBell /> },
+    {
+      title: "Total Consultants",
+      value: stats.totalConsultants,
+      subtitle: `+${stats.consultantsJoinedLast30Days} in last 30 days`,
+      icon: <FaUsers />,
+    },
+    {
+      title: "New Consultants (30d)",
+      value: stats.consultantsJoinedLast30Days,
+      icon: <FaUserPlus />,
+    },
+    {
+      title: "Total Companies",
+      value: stats.totalCompanies,
+      subtitle: `+${stats.companiesJoinedLast30Days} in last 30 days`,
+      icon: <FaBuilding />,
+    },
+    {
+      title: "New Companies (30d)",
+      value: stats.companiesJoinedLast30Days,
+      icon: <FaBriefcase />,
+    },
+    {
+      title: "Pending Approvals",
+      value: stats.pendingApprovals,
+      icon: <FaClock />,
+    },
+    {
+      title: "Active Subscriptions",
+      value: stats.activeSubscriptions,
+      icon: <FaCrown />,
+    },
   ];
 
-  const lineData = [
-    { name: "Jan", Users: 100, Listers: 50 },
-    { name: "Feb", Users: 200, Listers: 150 },
-    { name: "Mar", Users: 300, Listers: 180 },
-    { name: "Apr", Users: 350, Listers: 200 },
-    { name: "May", Users: 400, Listers: 250 },
-    { name: "Jun", Users: 500, Listers: 300 },
-    { name: "Jul", Users: 600, Listers: 400 },
-    { name: "Aug", Users: 735, Listers: 500 },
-    { name: "Sep", Users: 650, Listers: 480 },
-    { name: "Oct", Users: 700, Listers: 520 },
-    { name: "Nov", Users: 720, Listers: 540 },
-    { name: "Dec", Users: 800, Listers: 600 },
+  const subscriptionChartData = [
+    { status: "Active", count: graphs.subscriptions?.active ?? 0 },
+    { status: "Expired", count: graphs.subscriptions?.expired ?? 0 },
+    { status: "Never", count: graphs.subscriptions?.never ?? 0 },
   ];
-
-  const subscriptionData = [
-    { plan: "Basic", subscribers: 120 },
-    { plan: "Standard", subscribers: 90 },
-    { plan: "Premium", subscribers: 60 },
-  ];
-
-  const handlePageChange = (page) => {
-    if (page < 1 || page > pagination.totalPages) return;
-    setPagination({ ...pagination, currentPage: page });
-  };
 
   const chartAxis = { stroke: "#9db0bd", fontSize: 12, tickLine: false, axisLine: false };
   const tooltipProps = {
@@ -119,10 +186,40 @@ const DummyHome = () => {
 
   return (
     <div>
-      <PageHeader title="Dashboard" description="Overview of your data" />
+      <PageHeader
+        title="Dashboard"
+        description="Live platform metrics, trends, and recent sign-ups."
+        actions={
+          <div
+            role="tablist"
+            aria-label="Graph time range"
+            className="grid w-full grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1 sm:inline-flex sm:w-auto"
+          >
+            {PERIOD_OPTIONS.map((opt) => {
+              const active = period === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setPeriod(opt.value)}
+                  className={`flex h-9 items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition sm:px-3 sm:text-sm ${
+                    active
+                      ? "bg-gradient-to-b from-[#b47f2d] to-[#956420] text-white shadow-[0_6px_20px_-8px_rgb(169_116_42/0.7)]"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {statCards.map((card, idx) => (
           <Card key={idx} className="flex items-center gap-4 p-5">
             <span className="grid size-12 flex-none place-items-center rounded-xl bg-gold-soft text-xl text-gold">
@@ -130,10 +227,15 @@ const DummyHome = () => {
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm text-muted-foreground">{card.title}</p>
-              {loading ? (
+              {loadingDashboard ? (
                 <SkeletonBlock className="mt-1 h-7 w-16" />
               ) : (
-                <p className="text-2xl font-extrabold tracking-tight">{card.value}</p>
+                <>
+                  <p className="text-2xl font-extrabold tracking-tight">{card.value}</p>
+                  {card.subtitle && (
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{card.subtitle}</p>
+                  )}
+                </>
               )}
             </div>
           </Card>
@@ -143,154 +245,197 @@ const DummyHome = () => {
       {/* Charts */}
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
-          <h3 className="mb-5 text-base font-bold">Revenue by Users</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={lineData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#243642" />
-              <XAxis dataKey="name" {...chartAxis} />
-              <YAxis {...chartAxis} />
-              <Tooltip {...tooltipProps} />
-              <Legend wrapperStyle={{ fontSize: 13 }} />
-              <Bar dataKey="Users" fill="#a9742a" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Listers" fill="#d1a662" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <h3 className="mb-5 text-base font-bold">Sign-ups Over Time</h3>
+          {loadingGraphs ? (
+            <SkeletonBlock className="h-[300px] w-full" />
+          ) : !graphs.signups?.length ? (
+            <EmptyState title="No signup data" message="Signup activity for this period will appear here." />
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={graphs.signups}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#243642" />
+                <XAxis dataKey="date" {...chartAxis} />
+                <YAxis allowDecimals={false} {...chartAxis} />
+                <Tooltip {...tooltipProps} />
+                <Legend wrapperStyle={{ fontSize: 13 }} />
+                <Bar dataKey="consultants" name="Consultants" fill="#a9742a" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="companies" name="Companies" fill="#d1a662" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </Card>
 
         <Card className="p-5">
-          <h3 className="mb-5 text-base font-bold">Subscription Distribution</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={subscriptionData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#243642" />
-              <XAxis dataKey="plan" {...chartAxis} />
-              <YAxis {...chartAxis} />
-              <Tooltip {...tooltipProps} />
-              <Legend wrapperStyle={{ fontSize: 13 }} />
-              <Bar dataKey="subscribers" fill="#c19a4d" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <h3 className="mb-5 text-base font-bold">Subscription Breakdown</h3>
+          {loadingGraphs ? (
+            <SkeletonBlock className="h-[300px] w-full" />
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={subscriptionChartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#243642" />
+                <XAxis dataKey="status" {...chartAxis} />
+                <YAxis allowDecimals={false} {...chartAxis} />
+                <Tooltip {...tooltipProps} />
+                <Bar dataKey="count" name="Consultants" fill="#c19a4d" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </Card>
       </div>
 
-      {/* Recent Users Section */}
-      <Card className="mt-6 overflow-hidden">
-        <div className="flex items-center justify-between gap-4 p-5">
-          <h3 className="text-lg font-bold">Users Management</h3>
-          <button
-            type="button"
-            onClick={handleViewAll}
-            className="text-sm font-semibold text-gold hover:underline"
-          >
-            View All
-          </button>
-        </div>
-
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th className="w-12">#</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Signup Date</th>
-                <th>Gender</th>
-                <th className="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && users.length === 0 ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i}>
-                    {Array.from({ length: 6 }).map((__, j) => (
-                      <td key={j}>
-                        <SkeletonBlock className="h-5 w-full max-w-[140px]" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : users.length === 0 ? (
-                <tr>
-                  <td colSpan={6}>
-                    <EmptyState title="No users yet" message="New sign-ups will appear here." />
-                  </td>
-                </tr>
-              ) : (
-                users.map((user, idx) => (
-                  <tr key={user._id}>
-                    <td className="text-muted-foreground">{idx + 1}</td>
-                    <td>
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Avatar
-                          src={user.signUpRecord?.profilePicture}
-                          name={user.signUpRecord?.fullName}
-                          className="size-9"
-                          textClass="text-xs"
-                        />
-                        <span className="truncate font-semibold">{user.signUpRecord?.fullName}</span>
-                      </div>
-                    </td>
-                    <td className="max-w-[240px] truncate" title={user.signUpRecord?.email}>
-                      {user.signUpRecord?.email}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {user.signUpRecord?.createdAt
-                        ? new Date(user.signUpRecord.createdAt).toLocaleDateString()
-                        : "—"}
-                    </td>
-                    <td className="capitalize">{user.signUpRecord?.gender}</td>
-                    <td className="text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleViewClick(user._id)}
-                        className="btn-outline btn-sm"
-                      >
-                        <FaEye className="size-3.5 text-gold" /> View Details
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      {/* Profile Views Series */}
+      <Card className="mt-4 p-5">
+        <h3 className="mb-5 text-base font-bold">Profile Views Activity</h3>
+        {loadingGraphs ? (
+          <SkeletonBlock className="h-[260px] w-full" />
+        ) : !graphs.profileViews?.length ? (
+          <EmptyState title="No activity data" message="Profile view activity is recorded from deployment onward." />
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={graphs.profileViews}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#243642" />
+              <XAxis dataKey="date" {...chartAxis} />
+              <YAxis allowDecimals={false} {...chartAxis} />
+              <Tooltip {...tooltipProps} />
+              <Line
+                type="monotone"
+                dataKey="count"
+                name="Profile Views"
+                stroke="#c19a4d"
+                strokeWidth={2.5}
+                dot={{ r: 3, fill: "#c19a4d" }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </Card>
 
-      {/* Pagination */}
-      {pagination.totalPages > 1 && (
-        <nav aria-label="Pagination" className="mt-6 flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => handlePageChange(pagination.currentPage - 1)}
-            disabled={pagination.currentPage <= 1}
-            className="btn-outline btn-sm size-9 !px-0"
-            aria-label="Previous Page"
-          >
-            <FaChevronLeft className="size-3.5" />
-          </button>
-          {[...Array(pagination.totalPages)].map((_, index) => (
+      {/* Recent Activity */}
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Recent Consultants */}
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between gap-4 p-5">
+            <h3 className="text-lg font-bold">Recent Consultants</h3>
             <button
               type="button"
-              key={index}
-              onClick={() => handlePageChange(index + 1)}
-              aria-current={pagination.currentPage === index + 1 ? "page" : undefined}
-              className={`${
-                pagination.currentPage === index + 1 ? "btn-gold" : "btn-outline"
-              } btn-sm min-w-9 !px-3`}
+              onClick={() => navigate("/app/users")}
+              className="text-sm font-semibold text-gold hover:underline"
             >
-              {index + 1}
+              View All
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => handlePageChange(pagination.currentPage + 1)}
-            disabled={pagination.currentPage >= pagination.totalPages}
-            className="btn-outline btn-sm size-9 !px-0"
-            aria-label="Next Page"
-          >
-            <FaChevronRight className="size-3.5" />
-          </button>
-        </nav>
-      )}
+          </div>
+          <div className="table-wrap">
+            <table className="data-table !min-w-0">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th className="text-right">Joined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loadingDashboard ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i}>
+                      <td><SkeletonBlock className="h-5 w-36" /></td>
+                      <td><SkeletonBlock className="h-5 w-20 rounded-full" /></td>
+                      <td className="text-right"><SkeletonBlock className="ml-auto h-5 w-20" /></td>
+                    </tr>
+                  ))
+                ) : !recentActivity.consultants?.length ? (
+                  <tr>
+                    <td colSpan={3}>
+                      <EmptyState title="No recent consultants" message="New consultant sign-ups will appear here." />
+                    </td>
+                  </tr>
+                ) : (
+                  recentActivity.consultants.map((item, idx) => (
+                    <tr key={item?._id ?? item?.email ?? idx}>
+                      <td>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar name={item?.fullName} className="size-9" textClass="text-xs" />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold">{item?.fullName || "—"}</p>
+                            <p className="truncate text-xs text-muted-foreground">{item?.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge status={item?.status} />
+                      </td>
+                      <td className="whitespace-nowrap text-right text-muted-foreground">
+                        {item?.joinedAt ? new Date(item.joinedAt).toLocaleDateString() : "—"}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        {/* Recent Companies */}
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between gap-4 p-5">
+            <h3 className="text-lg font-bold">Recent Companies</h3>
+            <button
+              type="button"
+              onClick={() => navigate("/app/companies")}
+              className="text-sm font-semibold text-gold hover:underline"
+            >
+              View All
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table !min-w-0">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Status</th>
+                  <th className="text-right">Joined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loadingDashboard ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i}>
+                      <td><SkeletonBlock className="h-5 w-36" /></td>
+                      <td><SkeletonBlock className="h-5 w-20 rounded-full" /></td>
+                      <td className="text-right"><SkeletonBlock className="ml-auto h-5 w-20" /></td>
+                    </tr>
+                  ))
+                ) : !recentActivity.companies?.length ? (
+                  <tr>
+                    <td colSpan={3}>
+                      <EmptyState title="No recent companies" message="New company sign-ups will appear here." />
+                    </td>
+                  </tr>
+                ) : (
+                  recentActivity.companies.map((item, idx) => (
+                    <tr key={item?._id ?? item?.email ?? idx}>
+                      <td>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar name={item?.fullName} className="size-9" textClass="text-xs" />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold">{item?.fullName || "—"}</p>
+                            <p className="truncate text-xs text-muted-foreground">{item?.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge status={item?.status} />
+                      </td>
+                      <td className="whitespace-nowrap text-right text-muted-foreground">
+                        {item?.joinedAt ? new Date(item.joinedAt).toLocaleDateString() : "—"}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 };

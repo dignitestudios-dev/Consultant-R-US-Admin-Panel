@@ -24,9 +24,9 @@ const DashboardUsers = () => {
       setLoading(true);
       try {
         const response = await axios.get(`/user?page=${page}&limit=${limit}`);
-        const { data } = response;
-        setUsers(data.data.users);
-        setTotalUsers(data.data.total);
+        const { data } = response || {};
+        setUsers(Array.isArray(data?.data?.users) ? data.data.users : []);
+        setTotalUsers(data?.data?.total ?? 0);
       } catch (error) {
         console.error('Error fetching users:', error);
       } finally {
