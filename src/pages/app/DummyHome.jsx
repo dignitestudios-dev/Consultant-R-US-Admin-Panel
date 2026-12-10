@@ -329,7 +329,6 @@ const DummyHome = () => {
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Status</th>
                   <th className="text-right">Joined</th>
                 </tr>
               </thead>
@@ -338,13 +337,12 @@ const DummyHome = () => {
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i}>
                       <td><SkeletonBlock className="h-5 w-36" /></td>
-                      <td><SkeletonBlock className="h-5 w-20 rounded-full" /></td>
                       <td className="text-right"><SkeletonBlock className="ml-auto h-5 w-20" /></td>
                     </tr>
                   ))
                 ) : !recentActivity.consultants?.length ? (
                   <tr>
-                    <td colSpan={3}>
+                    <td colSpan={2}>
                       <EmptyState title="No recent consultants" message="New consultant sign-ups will appear here." />
                     </td>
                   </tr>
@@ -359,9 +357,6 @@ const DummyHome = () => {
                             <p className="truncate text-xs text-muted-foreground">{item?.email}</p>
                           </div>
                         </div>
-                      </td>
-                      <td>
-                        <StatusBadge status={item?.status} />
                       </td>
                       <td className="whitespace-nowrap text-right text-muted-foreground">
                         {item?.joinedAt ? new Date(item.joinedAt).toLocaleDateString() : "—"}

@@ -3,11 +3,9 @@ import { Link, useParams } from "react-router";
 import {
   ArrowLeft,
   Ban,
-  CheckCircle2,
   ExternalLink,
   FileText,
   ShieldCheck,
-  XCircle,
 } from "lucide-react";
 import axios from "../../axios";
 import { ErrorToast, SuccessToast } from "../../components/global/Toaster";
@@ -67,12 +65,6 @@ const UserDetails = () => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Approve / Reject modals
-  const [showApproveModal, setShowApproveModal] = useState(false);
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-
   // Suspend / Unsuspend modal
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [isTogglingSuspend, setIsTogglingSuspend] = useState(false);
@@ -97,33 +89,6 @@ const UserDetails = () => {
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
-
-  const handleUpdateStatus = async (status) => {
-    try {
-      setIsUpdatingStatus(true);
-      const body =
-        status === "rejected" && rejectReason.trim()
-          ? { status, reason: rejectReason.trim() }
-          : { status };
-
-      const res = await axios.patch(`/admin/users/${userId}/status`, body);
-
-      if (res?.data?.success) {
-        SuccessToast(`User ${status} successfully.`);
-        setShowApproveModal(false);
-        setShowRejectModal(false);
-        setRejectReason("");
-        fetchUser();
-      } else {
-        ErrorToast(res?.data?.message || "Failed to update user status.");
-      }
-    } catch (error) {
-      ErrorToast(error?.response?.data?.message || "Failed to update user status.");
-      console.error(error);
-    } finally {
-      setIsUpdatingStatus(false);
-    }
-  };
 
   const isSuspended = String(user?.status ?? "").toLowerCase() === "suspended";
 
@@ -188,8 +153,6 @@ const UserDetails = () => {
   const email = user?.email || user?.signUpRecord?.email;
   const phone = user?.phone || user?.signUpRecord?.phone;
   const gender = user?.gender || user?.signUpRecord?.gender;
-  const statusKey = String(user?.status ?? "").toLowerCase();
-  const canApproveOrReject = statusKey !== "rejected" && statusKey !== "suspended";
 
   return (
     <div>
@@ -202,31 +165,12 @@ const UserDetails = () => {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="break-words text-xl font-extrabold tracking-tight">{fullName}</h2>
-            <StatusBadge status={user?.status} />
           </div>
           {user?.jobTitle && <p className="mt-0.5 text-sm text-muted-foreground">{user.jobTitle}</p>}
           {user?.industry && <p className="text-sm text-muted-foreground">{user.industry}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 sm:ml-auto">
-          {canApproveOrReject && statusKey !== "approved" && (
-            <button
-              type="button"
-              onClick={() => setShowApproveModal(true)}
-              className="btn-gold btn-sm"
-            >
-              <CheckCircle2 className="size-4" /> Approve
-            </button>
-          )}
-          {canApproveOrReject && (
-            <button
-              type="button"
-              onClick={() => setShowRejectModal(true)}
-              className="btn-outline btn-sm border-destructive/50 text-destructive hover:bg-destructive/10"
-            >
-              <XCircle className="size-4" /> Reject
-            </button>
-          )}
           <button
             type="button"
             onClick={() => setShowSuspendModal(true)}
@@ -298,84 +242,6 @@ const UserDetails = () => {
           <DocumentGroup title="Degrees" items={user?.documents?.degrees} />
         </div>
       </Card>
-
-      {/* ---------------- APPROVE MODAL ---------------- */}
-      <Modal
-        open={showApproveModal}
-        onClose={() => setShowApproveModal(false)}
-        title="Approve consultant?"
-        busy={isUpdatingStatus}
-      >
-        <p className="text-sm text-muted-foreground">
-          Approving this consultant will send them an email and push notification.
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setShowApproveModal(false)}
-            disabled={isUpdatingStatus}
-            className="btn-outline"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => handleUpdateStatus("approved")}
-            disabled={isUpdatingStatus}
-            className="btn-gold"
-          >
-            {isUpdatingStatus && <Spinner />}
-            {isUpdatingStatus ? "Processing..." : "Approve"}
-          </button>
-        </div>
-      </Modal>
-
-      {/* ---------------- REJECT MODAL ---------------- */}
-      <Modal
-        open={showRejectModal}
-        onClose={() => setShowRejectModal(false)}
-        title="Reject consultant?"
-        busy={isUpdatingStatus}
-      >
-        <p className="text-sm text-muted-foreground">
-          Rejection is final and cannot be undone. An email and push notification will be sent.
-        </p>
-        <div className="mt-4">
-          <label htmlFor="reject-user-reason" className="label">
-            Reason (optional)
-          </label>
-          <textarea
-            id="reject-user-reason"
-            maxLength={500}
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="e.g. Incomplete certification documents"
-            className="input"
-          />
-          <p className="mt-1 text-right text-xs text-muted-foreground">
-            {rejectReason.length}/500
-          </p>
-        </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setShowRejectModal(false)}
-            disabled={isUpdatingStatus}
-            className="btn-outline"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => handleUpdateStatus("rejected")}
-            disabled={isUpdatingStatus}
-            className="btn-danger"
-          >
-            {isUpdatingStatus && <Spinner />}
-            {isUpdatingStatus ? "Rejecting..." : "Reject"}
-          </button>
-        </div>
-      </Modal>
 
       {/* ---------------- SUSPEND / UNSUSPEND MODAL ---------------- */}
       <Modal
