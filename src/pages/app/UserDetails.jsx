@@ -3,8 +3,6 @@ import { Link, useParams } from "react-router";
 import {
   ArrowLeft,
   Ban,
-  ExternalLink,
-  FileText,
   ShieldCheck,
 } from "lucide-react";
 import axios from "../../axios";
@@ -19,6 +17,11 @@ import {
   Spinner,
   StatusBadge,
 } from "../../components/ui/primitives";
+import {
+  DocumentList,
+  EmptyDocuments,
+} from "../../components/documents/Documents";
+import { toDocumentList } from "../../lib/documents";
 
 const BackLink = () => (
   <Link
@@ -29,34 +32,52 @@ const BackLink = () => (
   </Link>
 );
 
-const DocumentGroup = ({ title, items }) => {
-  const list = Array.isArray(items) ? items.filter(Boolean) : items ? [items] : [];
-  return (
-    <div>
-      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{title}</p>
-      {!list.length ? (
-        <p className="mt-1 text-sm text-muted-foreground">None uploaded</p>
-      ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {list.map((url, idx) => (
-            <a
-              key={`${title}-${idx}`}
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-outline btn-sm inline-flex items-center gap-1.5"
-            >
-              <FileText className="size-3.5 text-gold" />
-              <span>
-                {title} {list.length > 1 ? `#${idx + 1}` : ""}
-              </span>
-              <ExternalLink className="size-3" />
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
+const RESUME_LABELS = {
+  completionResumes: "Completion",
+  engineeringResumes: "Engineering",
+  workOverCompletionResumes: "Workover completion",
+  drillingResumes: "Drilling",
+};
+
+const CERTIFICATE_LABELS = {
+  H2S: "H2S",
+  WellControl: "Well control",
+  CPR_AED: "CPR / AED",
+  ConfinedSpaceCertified: "Confined space",
+  Bop: "BOP",
+  DrillingWellControl: "Drilling well control",
+  RodHandling: "Rod handling",
+  RescueTraining: "Rescue training",
+  FitTest: "Fit test",
+  Excavation: "Excavation",
+};
+
+const DEGREE_LABELS = {
+  highSchool: "High school",
+  associate: "Associate",
+  bachelor: "Bachelor",
+  master: "Master",
+};
+
+const getDocumentGroups = (documents = {}) => {
+  const resumes = Object.fromEntries(
+    Object.keys(RESUME_LABELS).map((key) => [key, documents?.[key]]),
   );
+  return [
+    {
+      title: "Resumes",
+      items: toDocumentList(
+        [resumes, documents?.resumes ?? documents?.resume],
+        RESUME_LABELS,
+        "Resume",
+      ),
+    },
+    {
+      title: "Certificates",
+      items: toDocumentList(documents?.certificates, CERTIFICATE_LABELS, "Certificate"),
+    },
+    { title: "Degrees", items: toDocumentList(documents?.degrees, DEGREE_LABELS, "Degree") },
+  ];
 };
 
 const UserDetails = () => {
@@ -153,6 +174,8 @@ const UserDetails = () => {
   const email = user?.email || user?.signUpRecord?.email;
   const phone = user?.phone || user?.signUpRecord?.phone;
   const gender = user?.gender || user?.signUpRecord?.gender;
+  const documentGroups = getDocumentGroups(user?.documents);
+  const hasDocuments = documentGroups.some((group) => group.items.length);
 
   return (
     <div>
@@ -236,11 +259,23 @@ const UserDetails = () => {
       {/* DOCUMENTS */}
       <Card className="mt-6 p-6">
         <h3 className="mb-4 text-base font-bold">Documents</h3>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <DocumentGroup title="Resumes" items={user?.documents?.resumes ?? user?.documents?.resume} />
-          <DocumentGroup title="Certificates" items={user?.documents?.certificates} />
-          <DocumentGroup title="Degrees" items={user?.documents?.degrees} />
-        </div>
+        {hasDocuments ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            {documentGroups.map((group) => (
+              <div key={group.title}>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  {group.title}
+                </p>
+                <DocumentList
+                  documents={group.items}
+                  emptyMessage={`No ${group.title.toLowerCase()} uploaded.`}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyDocuments message="No documents uploaded yet." />
+        )}
       </Card>
 
       {/* ---------------- SUSPEND / UNSUSPEND MODAL ---------------- */}

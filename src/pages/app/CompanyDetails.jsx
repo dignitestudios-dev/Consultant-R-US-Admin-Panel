@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router";
-import { ArrowLeft, CheckCircle2, ExternalLink, FileText, Trash2, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, Trash2, XCircle } from "lucide-react";
 import axios from "../../axios";
 import { ErrorToast, SuccessToast } from "../../components/global/Toaster";
 import {
@@ -13,6 +13,8 @@ import {
   Spinner,
   StatusBadge,
 } from "../../components/ui/primitives";
+import { DocumentList } from "../../components/documents/Documents";
+import { toDocumentList } from "../../lib/documents";
 
 const BackLink = () => (
   <Link
@@ -244,30 +246,10 @@ const CompanyDetails = () => {
         </h3>
 
         <div className="mt-3">
-          {company?.licence ? (
-            <a
-              href={company.licence}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-block"
-              title="Open license in a new tab"
-            >
-              {company.licence.toLowerCase().endsWith(".pdf") ? (
-                <div className="flex size-40 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-secondary transition group-hover:border-gold">
-                  <FileText className="size-8 text-gold" />
-                  <span className="text-sm font-bold">PDF</span>
-                </div>
-              ) : (
-                <img
-                  src={company.licence}
-                  alt="Company License"
-                  className="size-40 rounded-lg border border-border object-cover transition group-hover:border-gold"
-                />
-              )}
-            </a>
-          ) : (
-            <p className="text-sm text-muted-foreground">No license uploaded.</p>
-          )}
+          <DocumentList
+            documents={toDocumentList(company?.licence, {}, "Company License")}
+            emptyMessage="No license document uploaded."
+          />
         </div>
       </Card>
 
